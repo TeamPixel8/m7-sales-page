@@ -12,6 +12,7 @@ Prepared 4 December 2026 for review by Pixel8 and M7 Group.
 | Tracking | Built and tested with dummy IDs. **No real IDs configured, nothing verified in Meta or GA4** |
 | Lead delivery to M7 and Pixel8 inboxes | **Not configured.** Needs an email API key and recipient addresses |
 | Staging deployment | **Not deployed.** No hosting account was available to the build session. See "Get a staging link" |
+| Figma file | Built: desktop 1440 and mobile 390. See "Figma file" |
 | Real VSL, client videos, case-study results | **Outstanding from M7.** Marked placeholders stand in on staging |
 
 Screenshots of the current build are in [`docs/screenshots/`](screenshots/).
@@ -42,6 +43,23 @@ Without delivery settings the page is fully browsable, but the form tells visito
 9. **Footer.** Logo, copyright, Privacy Policy, Terms & Conditions, cookie settings.
 
 Plus: mobile action bar (claim and call) that hides while a CTA, the form or a focused field is on screen; cookie notice; `/thank-you/` page; a plain fallback for visitors without JavaScript.
+
+## Figma file
+
+https://www.figma.com/design/eLUGVtjgUCO8Ca0LIynGKu
+
+One page, "M7 — December 2026 Campaign", with two frames: "Desktop — 1440px wide" and "Mobile — 390px wide". Each holds nine plainly named sections, 01 Header to 09 Footer; the mobile frame also has the sticky conversion bar as its own group. Every element was positioned by hand from measurements of the built page.
+
+A scripted audit of the finished file found: 383 layers, no auto layout, no components or instances, no variables, no colour, text or effect styles, no masks, 128 native Inter text layers with no missing fonts, and a deepest nesting of six levels. Icons and the slash mark are editable vectors. Photographs are ordinary image fills with any gradient as a separate layer. Staging placeholder tags are groups named "STAGING ONLY — Placeholder Tag".
+
+Things a designer should know:
+
+- **Letter-spacing is tighter than in the CSS** at display sizes (for example −6.9% in Figma against −3.8% in code for the hero headline). Figma's Inter does not apply the optical sizing browsers use, so it runs 5 to 7% wider; the tighter tracking keeps line lengths and breaks the same as the built page. Use the CSS values, not the Figma ones, as the source for code.
+- Phone numbers use proportional figures in Figma and tabular figures on the page.
+- On mobile the three industry cards are a horizontal scroller, so cards two and three run past the frame edge and are clipped.
+- Only the default state is drawn. Hover, focus, form errors, the cookie notice and the thank-you page are in the build but not in Figma.
+- The 12-column grid is a layout guide on the desktop frame, switched off by default.
+- The file was checked through Figma's API and rendered screenshots, not by opening it in the app. Its sharing settings and folder have not been checked.
 
 ## Design decisions to review
 
