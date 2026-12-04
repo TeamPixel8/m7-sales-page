@@ -1,0 +1,226 @@
+---
+import Icon from './Icon.astro';
+import SlashMark from './SlashMark.astro';
+import VideoPlayer from './VideoPlayer.astro';
+import CtaButton from './CtaButton.astro';
+import { brand, cta, hero, vsl } from '../config/campaign';
+import { isStaging, isVisible } from '../config/site';
+
+// "*FREE*" in the config becomes the emphasised word.
+const subParts = hero.sub.split(/\*(.+?)\*/g);
+const showVideo = isVisible(vsl.status);
+---
+
+<section class="hero on-navy" aria-labelledby="hero-title">
+  <div class="container hero__intro">
+    <div class="hero__lead">
+      <p class="hero__label">
+        <SlashMark class="hero__label-mark" tone="#fff" />
+        {hero.label}
+      </p>
+      <h1 id="hero-title" class="hero__title">
+        {hero.headline.map((line) => (
+          <>
+            <span class:list={['hero__line', line.emphasis && 'accent']}>{line.text}</span>{' '}
+          </>
+        ))}
+      </h1>
+    </div>
+    <p class="hero__sub">
+      {subParts.map((part, i) => (i % 2 ? <strong>{part}</strong> : part))}
+    </p>
+  </div>
+</section>
+
+{showVideo && (
+  <div class="hero-media">
+    <div class="container">
+      <VideoPlayer
+        id={vsl.id}
+        kind="vsl"
+        title={vsl.title}
+        video={vsl.video}
+        poster={vsl.poster}
+        posterAlt={vsl.posterAlt}
+        sizes="(min-width: 1320px) 1240px, (min-width: 700px) calc(100vw - 80px), calc(100vw - 40px)"
+        priority
+        captionsOnByDefault={vsl.captionsOnByDefault}
+        durationLabel={vsl.durationLabel}
+        placeholderNote={isStaging && vsl.status === 'placeholder' ? vsl.placeholderNote : undefined}
+        placeholderNoteShort={vsl.placeholderNoteShort}
+      />
+    </div>
+  </div>
+)}
+
+<div class:list={['hero-cta', !showVideo && 'hero-cta--on-navy']}>
+  <div class="container hero-cta__inner">
+    <div class="hero-cta__primary">
+      <CtaButton location="hero" anchor />
+      <p class="hero-cta__reassure">{cta.reassurance}</p>
+    </div>
+    <p class="hero-cta__call">
+      Prefer to talk it through?
+      <a href={brand.phoneHref} data-phone="hero">
+        <Icon name="phone" size={18} />
+        {brand.phoneDisplay}
+      </a>
+    </p>
+  </div>
+</div>
+
+<style>
+  .hero {
+    padding-top: clamp(28px, 4.4vw, 60px);
+    padding-bottom: clamp(24px, 3.4vw, 48px);
+  }
+
+  .hero__intro {
+    display: grid;
+    gap: 14px;
+  }
+
+  .hero__label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: clamp(12px, 1.6vw, 22px);
+    color: #fff;
+    font-size: var(--fs-small);
+    font-weight: 600;
+    letter-spacing: -0.005em;
+  }
+
+  .hero__label :global(.hero__label-mark) {
+    width: auto;
+    height: 15px;
+  }
+
+  .hero__title {
+    font-size: var(--fs-display);
+    line-height: 1.02;
+    letter-spacing: var(--tracking-display);
+    font-weight: 700;
+  }
+
+  /* Three fixed lines at every width. The type size is derived from the line
+     length (see --fs-display), so the headline cannot re-wrap and push the page
+     down when the web font replaces the fallback. */
+  .hero__line {
+    display: block;
+    white-space: nowrap;
+  }
+
+  .hero__sub {
+    max-width: 22ch;
+    text-wrap: balance;
+    color: #fff;
+    font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem);
+    font-weight: 400;
+    line-height: 1.25;
+    letter-spacing: -0.022em;
+  }
+
+  .hero__sub strong {
+    font-weight: 700;
+    letter-spacing: 0.01em;
+  }
+
+  /* The video sits across the edge where navy gives way to white. */
+  .hero-media {
+    background: linear-gradient(to bottom, var(--m7-navy) 0 56%, var(--paper) 56% 100%);
+  }
+
+  .hero-cta {
+    padding-top: clamp(20px, 2.6vw, 36px);
+  }
+
+  .hero-cta--on-navy {
+    background: var(--m7-navy);
+    padding-bottom: clamp(32px, 5vw, 64px);
+  }
+
+  .hero-cta__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 40px;
+    flex-wrap: wrap;
+  }
+
+  .hero-cta__primary {
+    display: flex;
+    align-items: center;
+    gap: 14px 24px;
+    flex-wrap: wrap;
+  }
+
+  .hero-cta__reassure {
+    color: var(--ink);
+    font-size: var(--fs-body);
+    font-weight: 500;
+  }
+
+  .hero-cta__call {
+    display: none;
+    align-items: center;
+    gap: 14px;
+    color: var(--ink-soft);
+  }
+
+  .hero-cta__call a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--ink);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    border-bottom: 1.5px solid var(--accent);
+    padding-bottom: 2px;
+  }
+
+  .hero-cta__call a:hover {
+    border-bottom-color: var(--m7-navy);
+  }
+
+  .hero-cta--on-navy .hero-cta__reassure,
+  .hero-cta--on-navy .hero-cta__call,
+  .hero-cta--on-navy .hero-cta__call a {
+    color: #fff;
+  }
+
+  @media (max-width: 699px) {
+    .hero-cta__primary {
+      width: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      text-align: center;
+    }
+  }
+
+
+  @media (min-width: 900px) {
+    .hero-cta__call {
+      display: flex;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hero__intro {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--col-gap);
+      align-items: end;
+    }
+
+    .hero__lead {
+      grid-column: 1 / span 8;
+    }
+
+    .hero__sub {
+      grid-column: 10 / span 3;
+      padding-bottom: 0.32em;
+      max-width: none;
+    }
+  }
+</style>

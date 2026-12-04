@@ -1,0 +1,117 @@
+/**
+ * Pre-launch check. Lists what still stands between this build and a live
+ * campaign: placeholder content, missing settings and copy that needs sign-off.
+ *
+ *   npm run check:launch
+ *
+ * Settings are read from the environment, then from .env.production and .env
+ * if they exist. Exits with code 1 while any blocker remains.
+ * It reads configuration only. It does not test delivery or tracking.
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (file) => readFileSync(resolve(root, file), 'utf8');
+
+// --- Settings -------------------------------------------------------------------
+const settings = {};
+for (const file of ['.env', '.env.production']) {
+  if (!existsSync(resolve(root, file))) continue;
+  for (const line of read(file).split('\n')) {
+    const match = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (match) settings[match[1]] = match[2].replace(/^["']|["']$/g, '');
+  }
+}
+Object.assign(settings, Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== undefined)));
+const has = (key) => Boolean((settings[key] || '').trim());
+
+const blockers = [];
+const warnings = [];
+const confirm = [];
+const passed = [];
+const check = (ok, list, message, okMessage) => (ok ? okMessage && passed.push(okMessage) : list.push(message));
+
+// --- Content --------------------------------------------------------------------
+const campaign = read('src/config/campaign.ts');
+const block = (name) => {
+  const start = campaign.indexOf(`export const ${name} =`);
+  const next = campaign.indexOf('\nexport const ', start + 1);
+  return campaign.slice(start, next === -1 ? undefined : next);
+};
+const statusOf = (text) => text.match(/status:\s*'(\w+)'/)?.[1];
+
+const vsl = block('vsl');
+check(statusOf(vsl) === 'approved', blockers, 'VSL is still a placeholder. Add the official video, thumbnail and captions, then set vsl.status to \'approved\'.', 'VSL approved');
+if (statusOf(vsl) === 'approved') {
+  check(!vsl.includes('placeholder-video.mp4'), blockers, 'vsl.status is approved but the video still points at the placeholder file.');
+  check(!vsl.includes('vsl-poster-placeholder'), blockers, 'vsl.status is approved but the thumbnail is still the placeholder poster.');
+  check(!/durationLabel:\s*''/.test(vsl), warnings, 'vsl.durationLabel is empty. Add the running time (e.g. "2:14") once the final cut is timed.');
+}
+
+const benefits = block('benefits');
+const report = benefits.slice(benefits.indexOf('sampleReport'));
+check(statusOf(report) !== 'placeholder', blockers, 'Sample report is unconfirmed. Set benefits.sampleReport.status to \'approved\' if M7 confirms a report is part of the offer, or \'off\' to remove it.', `Sample report decided (${statusOf(report)})`);
+
+const industries = block('industries');
+const results = industries.match(/result:\s*(null|\{)/g) || [];
+const missing = results.filter((r) => r.includes('null')).length;
+check(missing === 0, warnings, `${missing} of ${results.length} industries have no verified result. In production the section heading falls back to "${(industries.match(/fallbackHeading:\s*\[([^\]]+)\]/)?.[1] || '').replace(/'/g, '').replace(/,\s*/g, ' ')}" and no figures are shown.`, 'Every industry has a verified result');
+
+const testimonials = block('testimonials');
+const clipStatuses = [...testimonials.matchAll(/status:\s*'(\w+)'/g)].map((m) => m[1]);
+const pendingClips = clipStatuses.filter((s) => s === 'placeholder').length;
+check(pendingClips === 0, warnings, `${pendingClips} of ${clipStatuses.length} client videos are placeholders. They are removed from a production build until approved videos, names and written permission are in place.`, 'Client videos decided');
+
+// --- Site -----------------------------------------------------------------------
+check(settings.PUBLIC_SITE_ENV === 'production', blockers, 'PUBLIC_SITE_ENV is not "production". Placeholder markers are still shown.', 'Production mode');
+check(/^https:\/\//.test(settings.PUBLIC_SITE_URL || ''), blockers, 'PUBLIC_SITE_URL is not set to the live https address.', 'Site URL set');
+
+// --- Lead delivery ----------------------------------------------------------------
+const email = has('RESEND_API_KEY') && has('LEAD_NOTIFY_TO') && has('LEAD_NOTIFY_FROM');
+const webhook = has('LEAD_WEBHOOK_URL');
+check(email || webhook, blockers, 'No lead delivery is configured. Set RESEND_API_KEY + LEAD_NOTIFY_TO + LEAD_NOTIFY_FROM, or LEAD_WEBHOOK_URL. Until then the form tells visitors to call instead.', `Lead delivery configured (${[email && 'email', webhook && 'webhook'].filter(Boolean).join(' + ')})`);
+if (has('RESEND_API_KEY') && !email) blockers.push('RESEND_API_KEY is set but LEAD_NOTIFY_TO or LEAD_NOTIFY_FROM is missing, so no email will be sent.');
+if (email) {
+  const recipients = settings.LEAD_NOTIFY_TO.split(',').map((v) => v.trim()).filter(Boolean);
+  check(recipients.length >= 2, warnings, 'LEAD_NOTIFY_TO has one recipient. The brief calls for notifications to both M7 and Pixel8.', `${recipients.length} notification recipients`);
+}
+check(email || !webhook || has('LEAD_WEBHOOK_SECRET'), warnings, 'LEAD_WEBHOOK_SECRET is not set, so the receiving system cannot verify that a lead came from this site.');
+if (has('LEAD_FILE_STORE') && !email && !webhook) blockers.push('LEAD_FILE_STORE is the only delivery channel. It does not persist on Vercel or Netlify.');
+
+// --- Tracking ---------------------------------------------------------------------
+check(has('PUBLIC_META_PIXEL_ID'), warnings, 'PUBLIC_META_PIXEL_ID is not set. No Meta Pixel events will be sent.', 'Meta Pixel ID set');
+check(!has('PUBLIC_META_PIXEL_ID') || has('META_CAPI_TOKEN'), warnings, 'META_CAPI_TOKEN is not set. Lead events will be browser-only, with no Conversions API copy.', has('META_CAPI_TOKEN') && 'Conversions API token set');
+check(!has('META_TEST_EVENT_CODE'), blockers, 'META_TEST_EVENT_CODE is still set. Server events are going to Test Events, not to the live dataset.');
+check(has('PUBLIC_GTM_ID') || has('PUBLIC_GA4_ID'), warnings, 'Neither PUBLIC_GTM_ID nor PUBLIC_GA4_ID is set. No Google Analytics data will be collected.', 'Google tag set');
+check(!(has('PUBLIC_GTM_ID') && has('PUBLIC_GA4_ID')), warnings, 'Both PUBLIC_GTM_ID and PUBLIC_GA4_ID are set. Only GTM is loaded; configure GA4 inside the container.');
+check(has('PUBLIC_TURNSTILE_SITE_KEY') === has('TURNSTILE_SECRET_KEY'), blockers, 'Turnstile needs both PUBLIC_TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY. Only one is set.');
+check(has('TURNSTILE_SECRET_KEY'), warnings, 'Turnstile is not configured. The honeypot, timing check and rate limit still apply.', 'Turnstile configured');
+
+// --- Sign-off that no script can verify -----------------------------------------------
+confirm.push(
+  'Phone number (905) 764-5664 is the right line for this campaign and is staffed during ad hours.',
+  'Offer scope: what the free health check includes, who delivers it, and that "No cost. No obligation." is accurate.',
+  'Supporting copy written for this build (benefit descriptions, closing paragraph, thank-you page steps) is approved by M7.',
+  'Response time: the thank-you page promises contact but no timeframe. Add one only if M7 commits to it.',
+  'Every client result and video has written client permission on file.',
+  `Consent mode is "${settings.PUBLIC_CONSENT_MODE === 'opt-out' ? 'opt-out' : 'opt-in'}". Confirm this is right for M7's privacy obligations.`,
+  'Privacy policy at m7group.ca/privacy-policy/ covers this form, the Meta Pixel and analytics cookies.',
+  'A real test lead has been submitted on the live URL and received by both M7 and Pixel8.',
+  'A test Lead event has been seen in Meta Events Manager (browser and server, de-duplicated) and in GA4.',
+);
+
+// --- Report ---------------------------------------------------------------------------
+const section = (title, items, mark) => {
+  if (!items.length) return;
+  console.log(`\n${title}`);
+  items.forEach((item) => console.log(`  ${mark} ${item}`));
+};
+console.log('M7 year-end health check: pre-launch check');
+section('Blockers', blockers, '✗');
+section('Warnings', warnings, '!');
+section('In place', passed, '✓');
+section('Confirm by hand', confirm, '□');
+console.log(`\n${blockers.length} blocker(s), ${warnings.length} warning(s).`);
+process.exit(blockers.length ? 1 : 0);

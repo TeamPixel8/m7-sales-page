@@ -1,0 +1,106 @@
+---
+import LeadForm from './LeadForm.astro';
+import SlashMark from './SlashMark.astro';
+import { closing, cta } from '../config/campaign';
+---
+
+<section class="closing on-navy" id={cta.formId} aria-labelledby="closing-title" data-form-section>
+  <SlashMark class="closing__mark" tone="#182a54" second="#1d3160" />
+  <div class="container closing__grid">
+    <div class="closing__lead">
+      <h2 id="closing-title" class="closing__title">
+        {closing.headline.map((line) => (
+          <>
+            <span class:list={['closing__line', line.emphasis && 'accent']}>{line.text}</span>{' '}
+          </>
+        ))}
+      </h2>
+      <p class="closing__body">{closing.body}</p>
+      <p class="closing__reassure">{cta.reassurance}</p>
+    </div>
+    <div class="closing__form">
+      <LeadForm />
+    </div>
+  </div>
+</section>
+
+<style>
+  .closing {
+    position: relative;
+    padding-block: var(--section);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  /* The logo's double slash, large and quiet, anchoring the corner. */
+  .closing :global(.closing__mark) {
+    position: absolute;
+    z-index: -1;
+    left: -2%;
+    bottom: -18%;
+    width: auto;
+    height: 118%;
+    pointer-events: none;
+  }
+
+  .closing__grid {
+    display: grid;
+    gap: clamp(32px, 5vw, 56px);
+  }
+
+  .closing__title {
+    font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: var(--tracking-display);
+  }
+
+  .closing__line {
+    display: block;
+  }
+
+  .closing__body {
+    max-width: 36ch;
+    margin-top: clamp(16px, 2vw, 24px);
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    letter-spacing: -0.018em;
+  }
+
+  .closing__reassure {
+    margin-top: 20px;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  @media (min-width: 1024px) {
+    .closing__grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--col-gap);
+      align-items: start;
+    }
+
+    .closing__lead {
+      grid-column: 1 / span 5;
+    }
+
+    /* Sized so each line of the headline holds on one line in a five-column measure. */
+    .closing__title {
+      font-size: clamp(2.5rem, 4.1vw, 3.75rem);
+    }
+
+    .closing__form {
+      grid-column: 7 / span 6;
+      padding-top: 0.5rem;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .closing :global(.closing__mark) {
+      left: auto;
+      right: -22%;
+      top: -4%;
+      bottom: auto;
+      height: 40%;
+    }
+  }
+</style>

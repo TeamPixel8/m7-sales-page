@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
+import Benefits from '../components/Benefits.astro';
+import Proof from '../components/Proof.astro';
+import Closing from '../components/Closing.astro';
+import StickyCta from '../components/StickyCta.astro';
+---
+
+<Base page="landing">
+  <Hero />
+  <Benefits />
+  <Proof />
+  <Closing />
+  <StickyCta slot="after-footer" />
+</Base>

@@ -1,0 +1,19 @@
+---
+/**
+ * The double slash from the M7 logo (the stroke of the "7" and its orange
+ * twin). Used small as a marker and large as a quiet background figure.
+ */
+interface Props {
+  class?: string;
+  /** Colour of the first stroke. */
+  tone?: string;
+  /** Colour of the second stroke. Defaults to the accent, as in the logo. */
+  second?: string;
+}
+const { class: className, tone = 'currentColor', second = 'var(--accent)' } = Astro.props;
+---
+
+<svg class={className} viewBox="0 0 34 40" aria-hidden="true" focusable="false">
+  <path d="M15.5 0H24L5.5 40H0Z" fill={tone}></path>
+  <path d="M28 0h6L16.5 40h-3.5Z" fill={second}></path>
+</svg>

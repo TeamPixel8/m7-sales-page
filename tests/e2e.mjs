@@ -1,0 +1,581 @@
+/**
+ * End-to-end checks for the landing page, the lead endpoint and tracking.
+ *
+ *   npm run test:e2e            build a test copy, then run everything
+ *   npm run test:e2e -- --no-build   reuse the last test build
+ *
+ * Nothing here talks to a real service. Resend, the lead webhook and the Meta
+ * Conversions API are replaced by a local mock (see RESEND_API_URL,
+ * LEAD_WEBHOOK_URL and META_GRAPH_URL), and the browser is blocked from
+ * reaching any outside host. Tag IDs used are dummies.
+ *
+ * Needs Playwright with Chromium:
+ *   npm i --no-save playwright && npx playwright install chromium
+ */
+import { spawn, spawnSync } from 'node:child_process';
+import { createHmac } from 'node:crypto';
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = '.test-dist';
+const MOCK_PORT = 4390;
+const PIXEL_ID = '1234567890';
+const GA4_ID = 'G-TEST000000';
+const WEBHOOK_SECRET = 'test-webhook-secret';
+const PHONE_HREF = 'tel:+19057645664';
+
+let chromium;
+try {
+  ({ chromium } = createRequire(import.meta.url)('playwright'));
+} catch {
+  console.error('Playwright is not installed. Run: npm i --no-save playwright && npx playwright install chromium');
+  process.exit(2);
+}
+
+// --- Tiny harness -------------------------------------------------------------
+const results = [];
+async function test(name, fn) {
+  try {
+    await fn();
+    results.push({ name, ok: true });
+    console.log(`  ok    ${name}`);
+  } catch (error) {
+    results.push({ name, ok: false, error });
+    console.log(`  FAIL  ${name}\n        ${String(error?.message || error).split('\n').join('\n        ')}`);
+  }
+}
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+}
+function equal(actual, expected, message) {
+  if (actual !== expected) throw new Error(`${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// --- Mock upstream services ---------------------------------------------------
+const mock = { emails: [], hooks: [], capi: [], failEmail: false, failHook: false };
+const mockServer = createServer((req, res) => {
+  let body = '';
+  req.on('data', (c) => (body += c));
+  req.on('end', () => {
+    const record = { headers: req.headers, raw: body, body: body ? JSON.parse(body) : null };
+    const send = (status, payload) => {
+      res.writeHead(status, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify(payload));
+    };
+    if (req.url === '/resend/emails') {
+      if (mock.failEmail) return send(500, { message: 'mock failure' });
+      mock.emails.push(record);
+      return send(200, { id: 'mock-email' });
+    }
+    if (req.url === '/hook') {
+      if (mock.failHook) return send(500, { message: 'mock failure' });
+      mock.hooks.push(record);
+      return send(200, { ok: true });
+    }
+    if (req.url?.startsWith('/graph/')) {
+      mock.capi.push({ ...record, url: req.url });
+      return send(200, { events_received: 1 });
+    }
+    send(404, {});
+  });
+});
+
+// --- Site servers ---------------------------------------------------------------
+const servers = [];
+async function startSite(port, extraEnv) {
+  const logs = [];
+  const child = spawn('node', [`${OUT}/server/entry.mjs`], {
+    cwd: root,
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, HOST: '127.0.0.1', PORT: String(port), ...extraEnv },
+  });
+  child.stdout.on('data', (d) => logs.push(String(d)));
+  child.stderr.on('data', (d) => logs.push(String(d)));
+  servers.push(child);
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 60; i++) {
+    try {
+      if ((await fetch(base + '/')).ok) return { base, logs: () => logs.join('') };
+    } catch {
+      /* not up yet */
+    }
+    await sleep(250);
+  }
+  throw new Error(`Site did not start on ${port}:\n${logs.join('')}`);
+}
+
+const deliveryEnv = {
+  RESEND_API_KEY: 're_test_key',
+  RESEND_API_URL: `http://127.0.0.1:${MOCK_PORT}/resend/emails`,
+  LEAD_NOTIFY_TO: 'm7-leads@example.com, pixel8-leads@example.com',
+  LEAD_NOTIFY_FROM: 'M7 Leads <leads@example.com>',
+  LEAD_WEBHOOK_URL: `http://127.0.0.1:${MOCK_PORT}/hook`,
+  LEAD_WEBHOOK_SECRET: WEBHOOK_SECRET,
+  PUBLIC_META_PIXEL_ID: PIXEL_ID,
+  META_CAPI_TOKEN: 'capi_test_token',
+  META_GRAPH_URL: `http://127.0.0.1:${MOCK_PORT}/graph`,
+};
+
+// --- Browser helpers ------------------------------------------------------------
+let browser;
+async function open(base, path = '/', options = {}) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+  const page = await context.newPage();
+  const state = { external: [], consoleErrors: [], leadPosts: 0, mediaRequests: 0 };
+
+  await context.route('**/*', (route) => {
+    const url = new URL(route.request().url());
+    if (url.hostname === '127.0.0.1') {
+      if (url.pathname === '/api/lead' && route.request().method() === 'POST') state.leadPosts++;
+      if (url.pathname.startsWith('/media/') && url.pathname.endsWith('.mp4')) state.mediaRequests++;
+      return route.continue();
+    }
+    state.external.push(url.href);
+    // Tag scripts get an empty stub so their queues can be inspected; everything else is refused.
+    if (/connect\.facebook\.net|googletagmanager\.com/.test(url.hostname)) {
+      return route.fulfill({ status: 200, contentType: 'application/javascript', body: '/* stub */' });
+    }
+    return route.abort();
+  });
+  page.on('console', (m) => m.type() === 'error' && state.consoleErrors.push(m.text()));
+  page.on('pageerror', (e) => state.consoleErrors.push(`pageerror: ${e.message}`));
+
+  await page.goto(base + path, { waitUntil: 'networkidle' });
+  return { context, page, state };
+}
+
+const events = (page, name) => page.evaluate((n) => (window.__m7Events || []).filter((e) => !n || e.event === n), name);
+const fbqCalls = (page) => page.evaluate(() => (window.fbq?.queue || []).map((a) => Array.from(a)));
+const gtagCalls = (page) =>
+  page.evaluate(() => (window.dataLayer || []).filter((x) => x && typeof x.length === 'number' && !x.event).map((x) => Array.from(x)));
+
+async function fillLead(page, lead) {
+  await page.fill('#lead-fullName', lead.fullName);
+  await page.fill('#lead-businessName', lead.businessName);
+  await page.fill('#lead-email', lead.email);
+  await page.fill('#lead-phone', lead.phone);
+  // The endpoint treats anything submitted within 1.2s of page load as automated.
+  await sleep(1300);
+}
+
+const LEAD_A = { fullName: 'Avery Testcase', businessName: 'Testcase Haulage Ltd', email: 'avery.testcase@example.com', phone: '(416) 555-0142' };
+const LEAD_B = { fullName: 'Blair Sample', businessName: 'Sample Kitchen Inc', email: 'blair.sample@example.com', phone: '647-555-0177' };
+const LEAD_C = { fullName: 'Casey Nojs', businessName: 'Nojs Contracting', email: 'casey.nojs@example.com', phone: '9055550111' };
+const LEAD_D = { fullName: 'Devon Retry', businessName: 'Retry Logistics', email: 'devon.retry@example.com', phone: '2895550190' };
+const LEAD_E = { fullName: 'Emery Partial', businessName: 'Partial Trades', email: 'emery.partial@example.com', phone: '4375550123' };
+
+const apiBody = (lead, extra = {}) => ({
+  ...lead,
+  website: '',
+  submissionId: crypto.randomUUID(),
+  renderedAt: Date.now() - 60_000,
+  consent: { marketing: false },
+  attribution: {},
+  ...extra,
+});
+const postJson = (base, body, headers = {}) =>
+  fetch(base + '/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+
+// --- Run ------------------------------------------------------------------------
+async function main() {
+  if (!process.argv.includes('--no-build') || !existsSync(resolve(root, OUT, 'server/entry.mjs'))) {
+    console.log('Building a test copy of the site…');
+    const build = spawnSync('npx', ['astro', 'build', '--outDir', OUT], {
+      cwd: root,
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        VERCEL: '',
+        NETLIFY: '',
+        PUBLIC_SITE_ENV: 'staging',
+        PUBLIC_META_PIXEL_ID: PIXEL_ID,
+        PUBLIC_GA4_ID: GA4_ID,
+        PUBLIC_GTM_ID: '',
+        PUBLIC_CONSENT_MODE: 'opt-in',
+        PUBLIC_TURNSTILE_SITE_KEY: '',
+      },
+    });
+    if (build.status !== 0) {
+      console.error(build.stdout + build.stderr);
+      process.exit(2);
+    }
+  }
+
+  await new Promise((r) => mockServer.listen(MOCK_PORT, '127.0.0.1', r));
+  const main = await startSite(4391, deliveryEnv);
+  const bare = await startSite(4392, {});
+  const abuse = await startSite(4393, deliveryEnv);
+  browser = await chromium.launch();
+
+  console.log('\nPage');
+  await test('loads without console errors and contacts no outside host before consent', async () => {
+    const { context, page, state } = await open(main.base);
+    equal(await page.locator('h1').count(), 1, 'h1 count');
+    assert((await page.locator('h1').innerText()).replace(/\s+/g, ' ').includes('Find Out What Your Business Could Be Saving Before 2027.'), 'headline text');
+    equal(state.consoleErrors.length, 0, `console errors ${state.consoleErrors.join(' | ')}`);
+    equal(state.external.length, 0, `outside requests ${state.external.join(', ')}`);
+    assert(await page.locator('[data-consent]').isVisible(), 'consent notice should show when tag IDs are configured');
+    equal(await page.evaluate(() => typeof window.fbq), 'undefined', 'fbq before consent');
+    equal(state.mediaRequests, 0, 'video file requested before play');
+    assert((await page.locator('meta[name="robots"]').getAttribute('content')).includes('noindex'), 'staging must be noindex');
+    await context.close();
+  });
+
+  await test('every phone link dials M7 and is tracked with its location', async () => {
+    const { context, page } = await open(main.base);
+    const hrefs = await page.locator('a[href^="tel:"]').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+    assert(hrefs.length >= 3, 'expected several phone links');
+    assert(hrefs.every((h) => h === PHONE_HREF), `phone hrefs ${[...new Set(hrefs)].join(', ')}`);
+    await page.evaluate(() => document.addEventListener('click', (e) => e.target.closest?.('a[href^="tel:"]') && e.preventDefault()));
+    await page.locator('header a[href^="tel:"]').first().click();
+    const clicks = await events(page, 'phone_click');
+    equal(clicks.length, 1, 'phone_click count');
+    equal(clicks[0].click_location, 'header', 'phone click location');
+    await context.close();
+  });
+
+  await test('hero button scrolls to the form, focuses the first field and is tracked', async () => {
+    const { context, page } = await open(main.base);
+    await page.locator('[data-cta="hero"]').click();
+    await page.waitForFunction(() => document.activeElement?.id === 'lead-fullName', null, { timeout: 5000 });
+    assert(await page.locator('#claim').evaluate((el) => el.getBoundingClientRect().top < window.innerHeight), 'form section in view');
+    const clicks = await events(page, 'cta_click');
+    equal(clicks.length, 1, 'cta_click count');
+    equal(clicks[0].cta_location, 'hero', 'cta location');
+    equal((await events(page, 'form_start')).length, 1, 'form_start once the form takes focus');
+    await context.close();
+  });
+
+  await test('floating call to action: header button on desktop, action bar on mobile, neither over the form', async () => {
+    const desktop = await open(main.base);
+    const headerCta = desktop.page.locator('header [data-cta]');
+    await desktop.page.locator('[data-cta="hero"]').scrollIntoViewIfNeeded();
+    // The button fades, so wait for the end state rather than sampling mid-transition.
+    await headerCta.waitFor({ state: 'hidden', timeout: 3000 });
+    await desktop.page.locator('.proof').scrollIntoViewIfNeeded();
+    await headerCta.waitFor({ state: 'visible', timeout: 3000 });
+    await desktop.page.locator('#claim').scrollIntoViewIfNeeded();
+    await headerCta.waitFor({ state: 'hidden', timeout: 3000 });
+    await desktop.context.close();
+
+    const mobile = await open(main.base, '/', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const bar = mobile.page.locator('[data-sticky-bar]');
+    await bar.waitFor({ state: 'hidden', timeout: 3000 });
+    await mobile.page.locator('.proof').scrollIntoViewIfNeeded();
+    await bar.waitFor({ state: 'visible', timeout: 3000 });
+    equal(await bar.locator('a[href^="tel:"]').getAttribute('href'), PHONE_HREF, 'bar call link');
+    await mobile.page.locator('#lead-email').scrollIntoViewIfNeeded();
+    await bar.waitFor({ state: 'hidden', timeout: 3000 });
+    equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'horizontal overflow at 390');
+    await mobile.context.close();
+  });
+
+  console.log('\nVideo');
+  await test('VSL loads on click with controls and captions, and reports start, 25/50/75 and complete', async () => {
+    const { context, page, state } = await open(main.base);
+    await page.locator('[data-video="vsl"] .video__facade').click();
+    const video = page.locator('[data-video="vsl"] video');
+    await video.waitFor();
+    assert(await video.evaluate((v) => v.controls), 'native controls');
+    assert(await video.evaluate((v) => !v.muted), 'sound stays on because the visitor pressed play');
+    const track = await video.evaluate((v) => {
+      const t = v.querySelector('track');
+      return t ? { kind: t.kind, default: t.default, srclang: t.srclang } : null;
+    });
+    assert(track && track.kind === 'captions' && track.default, `captions track ${JSON.stringify(track)}`);
+    assert(state.mediaRequests > 0, 'video file requested after play');
+    await page.waitForFunction(() => window.__m7Events.some((e) => e.event === 'video_start'), null, { timeout: 8000 });
+    await video.evaluate((v) => (v.currentTime = v.duration * 0.8));
+    await page.waitForFunction(() => window.__m7Events.filter((e) => e.event === 'video_progress').length === 3, null, { timeout: 8000 });
+    await video.evaluate((v) => (v.currentTime = v.duration - 0.2));
+    await page.waitForFunction(() => window.__m7Events.some((e) => e.event === 'video_complete'), null, { timeout: 8000 });
+    const progress = await events(page, 'video_progress');
+    equal(progress.map((e) => e.video_percent).join(','), '25,50,75', 'milestones');
+    assert(progress.every((e) => e.video_kind === 'vsl' && e.video_id === 'vsl'), 'milestones identify the VSL');
+    equal((await events(page, 'video_start')).length, 1, 'video_start fires once');
+    equal((await events(page, 'video_complete')).length, 1, 'video_complete fires once');
+    await context.close();
+  });
+
+  await test('testimonial video reports its own events and pauses the VSL', async () => {
+    const { context, page } = await open(main.base);
+    await page.locator('[data-video="vsl"] .video__facade').click();
+    await page.waitForFunction(() => window.__m7Events.some((e) => e.event === 'video_start'), null, { timeout: 8000 });
+    const clip = page.locator('[data-kind="testimonial"]').first();
+    await clip.scrollIntoViewIfNeeded();
+    await clip.locator('.video__facade').click();
+    await page.waitForFunction(() => window.__m7Events.some((e) => e.event === 'video_start' && e.video_kind === 'testimonial'), null, { timeout: 8000 });
+    assert(await page.locator('[data-video="vsl"] video').evaluate((v) => v.paused), 'VSL pauses when another video starts');
+    await context.close();
+  });
+
+  console.log('\nForm validation');
+  await test('empty submit shows a message on every field, focuses the first and sends nothing', async () => {
+    const { context, page, state } = await open(main.base);
+    await page.locator('[data-submit]').click();
+    for (const name of ['fullName', 'businessName', 'email', 'phone']) {
+      equal(await page.locator(`#lead-${name}`).getAttribute('aria-invalid'), 'true', `${name} aria-invalid`);
+      assert(await page.locator(`#lead-${name}-error`).isVisible(), `${name} error visible`);
+      assert((await page.locator(`#lead-${name}-error`).innerText()).length > 5, `${name} error has text`);
+    }
+    equal(await page.evaluate(() => document.activeElement?.id), 'lead-fullName', 'focus moves to first invalid field');
+    equal(state.leadPosts, 0, 'no request for an invalid form');
+    equal((await events(page, 'form_error')).length, 1, 'form_error tracked');
+    const errorEvent = (await events(page, 'form_error'))[0];
+    assert(!JSON.stringify(errorEvent).includes('@'), 'no personal information in the error event');
+    await context.close();
+  });
+
+  await test('bad email and phone are caught on leaving the field and clear once fixed', async () => {
+    const { context, page } = await open(main.base);
+    await page.fill('#lead-email', 'not-an-email');
+    await page.fill('#lead-phone', '12345');
+    await page.locator('#lead-fullName').focus();
+    assert(await page.locator('#lead-email-error').isVisible(), 'email error on blur');
+    assert(await page.locator('#lead-phone-error').isVisible(), 'phone error on blur');
+    await page.fill('#lead-email', 'someone@example.com');
+    await page.fill('#lead-phone', '905 555 0100');
+    assert(!(await page.locator('#lead-email-error').isVisible()), 'email error clears');
+    assert(!(await page.locator('#lead-phone-error').isVisible()), 'phone error clears');
+    await context.close();
+  });
+
+  console.log('\nLead, consent and conversion');
+  let firstEventId = '';
+  await test('accepted consent loads the tags, then a valid lead is delivered and converts once with one shared event id', async () => {
+    const { context, page, state } = await open(main.base, '/?utm_source=facebook&utm_medium=paid_social&utm_campaign=dec2026_health_check&utm_content=vsl_a&utm_term=year_end&fbclid=TESTCLICKID');
+    await page.locator('[data-cta="hero"]').click(); // recorded before consent, sent after
+    await page.locator('[data-consent-accept]').click();
+    await page.waitForFunction(() => typeof window.fbq === 'function');
+    assert(state.external.some((u) => u.includes('connect.facebook.net/en_US/fbevents.js')), 'Meta Pixel script requested after consent');
+    assert(state.external.some((u) => u.includes(`googletagmanager.com/gtag/js?id=${GA4_ID}`)), 'GA4 script requested after consent');
+    let fbq = await fbqCalls(page);
+    assert(fbq.some((c) => c[0] === 'init' && c[1] === PIXEL_ID), 'pixel init');
+    assert(fbq.some((c) => c[0] === 'track' && c[1] === 'PageView'), 'pixel PageView');
+    assert(fbq.some((c) => c[0] === 'trackCustom' && c[1] === 'CTAClick'), 'event held before consent is sent after it');
+    const gtag = await gtagCalls(page);
+    assert(gtag.some((c) => c[0] === 'consent' && c[1] === 'default' && c[2].ad_storage === 'denied'), 'consent mode default denied');
+    assert(gtag.some((c) => c[0] === 'consent' && c[1] === 'update' && c[2].ad_storage === 'granted'), 'consent mode update granted');
+    assert(gtag.some((c) => c[0] === 'config' && c[1] === GA4_ID), 'GA4 config');
+    assert(!fbq.some((c) => c[1] === 'Lead'), 'no Lead before a lead exists');
+
+    await fillLead(page, LEAD_A);
+    await page.locator('[data-submit]').click();
+    await page.waitForURL('**/thank-you/');
+    equal(new URL(page.url()).search, '', 'thank-you URL carries no data');
+    await page.waitForFunction(() => (window.__m7Events || []).some((e) => e.event === 'generate_lead'));
+
+    equal(mock.emails.length, 1, 'notification emails sent');
+    const email = mock.emails[0];
+    equal(email.body.to.join(','), 'm7-leads@example.com,pixel8-leads@example.com', 'email recipients (M7 and Pixel8)');
+    equal(email.body.reply_to, LEAD_A.email, 'reply-to is the lead');
+    assert(email.headers.authorization === 'Bearer re_test_key', 'email API key sent from the server');
+    assert(/^lead-[0-9a-f-]{36}$/.test(email.headers['idempotency-key']), 'idempotency key');
+    assert(email.body.text.includes('utm_campaign: dec2026_health_check') && email.body.text.includes('fbclid: TESTCLICKID'), 'email carries attribution');
+    assert(email.body.text.includes('+14165550142'), 'phone normalised');
+
+    equal(mock.hooks.length, 1, 'webhook deliveries');
+    const hook = mock.hooks[0];
+    equal(hook.headers['x-signature-sha256'], createHmac('sha256', WEBHOOK_SECRET).update(hook.raw).digest('hex'), 'webhook signature');
+    const lead = hook.body.lead;
+    firstEventId = lead.id;
+    equal(lead.attribution.utm_source, 'facebook', 'utm_source');
+    equal(lead.attribution.utm_medium, 'paid_social', 'utm_medium');
+    equal(lead.attribution.utm_content, 'vsl_a', 'utm_content');
+    equal(lead.attribution.utm_term, 'year_end', 'utm_term');
+    assert(lead.attribution.landing_page.includes('utm_campaign=dec2026_health_check'), 'landing URL kept');
+    equal(lead.consent.marketing, true, 'consent recorded with the lead');
+
+    equal(mock.capi.length, 1, 'Conversions API events');
+    const capi = mock.capi[0];
+    assert(capi.url.endsWith(`/${PIXEL_ID}/events`), 'CAPI pixel id');
+    const ev = capi.body.data[0];
+    equal(ev.event_name, 'Lead', 'CAPI event name');
+    equal(ev.event_id, firstEventId, 'CAPI event id matches the lead id');
+    assert(/^[0-9a-f]{64}$/.test(ev.user_data.em[0]) && /^[0-9a-f]{64}$/.test(ev.user_data.ph[0]), 'CAPI identifiers are hashed');
+    assert(!capi.raw.includes(LEAD_A.email) && !capi.raw.includes('Avery'), 'no raw personal information sent to Meta');
+    assert(String(ev.user_data.fbc || '').endsWith('TESTCLICKID'), 'fbc built from fbclid');
+
+    fbq = await fbqCalls(page);
+    const leadCalls = fbq.filter((c) => c[0] === 'track' && c[1] === 'Lead');
+    equal(leadCalls.length, 1, 'browser Lead events');
+    equal(leadCalls[0][3]?.eventID, firstEventId, 'browser Lead eventID matches the server event id');
+    const allParams = JSON.stringify(await events(page)) + JSON.stringify(fbq) + JSON.stringify(await gtagCalls(page));
+    assert(!allParams.includes(LEAD_A.email) && !allParams.includes('Avery') && !allParams.includes('5550142'), 'no personal information in any analytics call');
+
+    await page.reload({ waitUntil: 'networkidle' });
+    equal((await events(page, 'generate_lead')).length, 0, 'reloading the thank-you page does not convert again');
+    equal(state.consoleErrors.length, 0, `console errors ${state.consoleErrors.join(' | ')}`);
+    await context.close();
+  });
+
+  await test('the same person submitting again reaches the thank-you page but is not delivered or counted twice', async () => {
+    const { context, page } = await open(main.base);
+    await page.locator('[data-consent-accept]').click();
+    await fillLead(page, LEAD_A);
+    await page.locator('[data-submit]').click();
+    await page.waitForURL('**/thank-you/');
+    await sleep(300);
+    equal((await events(page, 'generate_lead')).length, 0, 'no second conversion');
+    equal(mock.emails.length, 1, 'no second email');
+    equal(mock.capi.length, 1, 'no second CAPI event');
+    await context.close();
+  });
+
+  await test('declined consent: no tags, no Conversions API event, lead still delivered', async () => {
+    const { context, page, state } = await open(main.base);
+    await page.locator('[data-consent-decline]').click();
+    await fillLead(page, LEAD_B);
+    await page.locator('[data-submit]').click();
+    await page.waitForURL('**/thank-you/');
+    await sleep(300);
+    equal(state.external.length, 0, `outside requests ${state.external.join(', ')}`);
+    equal(await page.evaluate(() => typeof window.fbq), 'undefined', 'fbq after declining');
+    equal(mock.emails.length, 2, 'lead email still sent');
+    equal(mock.capi.length, 1, 'no CAPI event without consent');
+    equal(mock.hooks.at(-1).body.lead.consent.marketing, false, 'consent recorded as declined');
+    assert(!(await page.locator('[data-consent]').isVisible()), 'notice stays dismissed on the next page');
+    await context.close();
+  });
+
+  await test('opening the thank-you page directly records no conversion', async () => {
+    const { context, page } = await open(main.base, '/thank-you/');
+    await page.locator('[data-consent-accept]').click();
+    await sleep(300);
+    equal((await events(page, 'generate_lead')).length, 0, 'generate_lead on direct visit');
+    assert(!(await fbqCalls(page)).some((c) => c[1] === 'Lead'), 'Meta Lead on direct visit');
+    equal(await page.locator('a[href^="tel:"]').first().getAttribute('href'), PHONE_HREF, 'thank-you call link');
+    await context.close();
+  });
+
+  await test('without JavaScript the form still validates, delivers and lands on the thank-you page', async () => {
+    const { context, page } = await open(main.base, '/', { javaScriptEnabled: false });
+    await page.locator('[data-submit]').click();
+    assert(new URL(page.url()).pathname === '/', "the browser's own validation blocks an empty form");
+    await fillLead(page, LEAD_C);
+    await page.locator('[data-submit]').click();
+    await page.waitForURL('**/thank-you/');
+    equal(mock.emails.length, 3, 'lead email sent');
+    equal(mock.emails.at(-1).body.reply_to, LEAD_C.email, 'no-JS lead content');
+    await context.close();
+  });
+
+  await test('server logs contain no personal information', async () => {
+    const logs = main.logs();
+    assert(logs.includes('"outcome":"delivered"'), 'delivery is logged');
+    for (const lead of [LEAD_A, LEAD_B, LEAD_C]) {
+      assert(!logs.includes(lead.email) && !logs.includes(lead.fullName) && !logs.includes(lead.businessName), 'lead details found in logs');
+    }
+  });
+
+  console.log('\nFailure and abuse');
+  await test('no delivery channel configured: the form says so and never shows success', async () => {
+    const { context, page } = await open(bare.base);
+    await fillLead(page, LEAD_D);
+    await page.locator('[data-submit]').click();
+    await page.locator('[data-form-status]').waitFor({ state: 'visible' });
+    equal(new URL(page.url()).pathname, '/', 'stays on the landing page');
+    assert((await page.locator('[data-form-status]').innerText()).includes('(905) 764-5664'), 'message offers the phone number');
+    equal(await page.evaluate(() => sessionStorage.getItem('m7_lead_v1')), null, 'no conversion marker stored');
+    await context.close();
+  });
+
+  await test('delivery failure shows an error and no conversion; retrying after recovery succeeds exactly once', async () => {
+    mock.failEmail = mock.failHook = true;
+    const emailsBefore = mock.emails.length;
+    const { context, page } = await open(abuse.base);
+    await fillLead(page, LEAD_D);
+    await page.locator('[data-submit]').click();
+    await page.locator('[data-form-status]').waitFor({ state: 'visible' });
+    equal(new URL(page.url()).pathname, '/', 'stays on the landing page');
+    equal(await page.locator('[data-submit]').getAttribute('aria-disabled'), 'false', 'button usable again');
+    equal((await events(page, 'generate_lead')).length, 0, 'no conversion on failure');
+    equal(await page.evaluate(() => sessionStorage.getItem('m7_lead_v1')), null, 'no conversion marker stored');
+    equal(await page.inputValue('#lead-email'), LEAD_D.email, 'entered details are kept');
+
+    mock.failEmail = mock.failHook = false;
+    await page.locator('[data-submit]').click();
+    await page.waitForURL('**/thank-you/');
+    await page.waitForFunction(() => (window.__m7Events || []).some((e) => e.event === 'generate_lead'));
+    equal(mock.emails.length, emailsBefore + 1, 'one email after recovery');
+    await context.close();
+  });
+
+  await test('one channel failing does not lose the lead', async () => {
+    mock.failEmail = true;
+    const hooksBefore = mock.hooks.length;
+    const res = await postJson(abuse.base, apiBody(LEAD_E));
+    mock.failEmail = false;
+    equal(res.status, 200, 'status');
+    equal((await res.json()).ok, true, 'ok');
+    equal(mock.hooks.length, hooksBefore + 1, 'webhook still received it');
+    assert(abuse.logs().includes('"email":"failed'), 'the failed channel is logged');
+  });
+
+  await test('the server validates on its own', async () => {
+    const res = await postJson(abuse.base, apiBody({ fullName: '', businessName: 'X', email: 'nope', phone: '123' }));
+    equal(res.status, 422, 'status');
+    const data = await res.json();
+    equal(data.ok, false, 'ok');
+    assert(data.errors.fullName && data.errors.email && data.errors.phone, `field errors ${JSON.stringify(data.errors)}`);
+  });
+
+  await test('a non-JavaScript post that fails gets a plain explanation, not a success page', async () => {
+    const res = await fetch(abuse.base + '/api/lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ fullName: 'X', businessName: '', email: 'bad', phone: '1' }),
+      redirect: 'manual',
+    });
+    equal(res.status, 422, 'status');
+    const html = await res.text();
+    assert(html.includes('Please check your details') && html.includes(PHONE_HREF), 'plain error page');
+  });
+
+  await test('honeypot and too-fast submissions are swallowed without creating a lead', async () => {
+    const before = mock.emails.length + mock.hooks.length;
+    const a = await postJson(abuse.base, apiBody({ ...LEAD_B, email: 'bot1@example.com' }, { website: 'http://spam.example' }));
+    const b = await postJson(abuse.base, apiBody({ ...LEAD_B, email: 'bot2@example.com' }, { renderedAt: Date.now() }));
+    equal(a.status, 200, 'honeypot status');
+    equal(b.status, 200, 'too-fast status');
+    equal((await a.json()).duplicate, true, 'flagged so the browser records no conversion');
+    equal(mock.emails.length + mock.hooks.length, before, 'nothing delivered');
+  });
+
+  await test('cross-site, oversized and non-POST requests are refused', async () => {
+    equal((await postJson(abuse.base, apiBody(LEAD_B), { Origin: 'https://evil.example' })).status, 403, 'cross-site');
+    equal((await postJson(abuse.base, { ...apiBody(LEAD_B), padding: 'x'.repeat(20_000) })).status, 413, 'oversized');
+    equal((await fetch(abuse.base + '/api/lead')).status, 405, 'GET');
+    equal((await fetch(abuse.base + '/api/lead', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{nope' })).status, 400, 'malformed');
+  });
+
+  await test('repeated submissions from one address are rate limited', async () => {
+    let limited = false;
+    for (let i = 0; i < 8 && !limited; i++) {
+      const res = await postJson(abuse.base, apiBody({ ...LEAD_B, email: `flood${i}@example.com`, phone: `416555${String(1000 + i)}` }));
+      limited = res.status === 429;
+    }
+    assert(limited, 'expected a 429 within 8 requests');
+  });
+
+  await browser.close();
+  const failed = results.filter((r) => !r.ok);
+  console.log(`\n${results.length - failed.length} passed, ${failed.length} failed`);
+  return failed.length ? 1 : 0;
+}
+
+let code = 2;
+try {
+  code = await main();
+} catch (error) {
+  console.error(error);
+} finally {
+  await browser?.close().catch(() => {});
+  servers.forEach((s) => s.kill());
+  mockServer.close();
+  process.exit(code);
+}

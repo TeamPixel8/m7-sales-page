@@ -1,0 +1,92 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/brand/m7-group-logo-white.png';
+import { brand } from '../config/campaign';
+import { isStaging } from '../config/site';
+
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container site-footer__inner">
+    <Image src={logo} alt={brand.name} height={34} width={Math.round((logo.width / logo.height) * 34)} densities={[1, 2, 3]} loading="lazy" class="site-footer__logo" />
+    <p class="site-footer__legal">© {year} {brand.copyright}</p>
+    <ul class="site-footer__links">
+      <li><a href={brand.privacyUrl} target="_blank" rel="noopener">Privacy Policy</a></li>
+      <li><a href={brand.termsUrl} target="_blank" rel="noopener">Terms &amp; Conditions</a></li>
+      <li><button type="button" data-consent-open>Cookie settings</button></li>
+    </ul>
+  </div>
+  {isStaging && (
+    <div class="container">
+      <p class="site-footer__staging">
+        <span class="placeholder-tag placeholder-tag--on-dark">Staging build. Items marked like this are placeholders and are removed from the production build.</span>
+      </p>
+    </div>
+  )}
+</footer>
+
+<style>
+  .site-footer {
+    padding-block: 28px;
+    background: var(--navy-deep);
+    color: var(--on-navy-muted);
+    font-size: var(--fs-small);
+  }
+
+  .site-footer__inner {
+    display: grid;
+    gap: 18px;
+    align-items: center;
+  }
+
+  .site-footer :global(.site-footer__logo) {
+    width: auto;
+    height: 34px;
+  }
+
+  .site-footer__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 24px;
+  }
+
+  .site-footer__links a,
+  .site-footer__links button {
+    display: inline-block;
+    padding: 6px 0;
+    border: 0;
+    background: none;
+    color: var(--on-navy-soft);
+    font-size: inherit;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    transition: text-decoration-color 0.18s var(--ease), color 0.18s var(--ease);
+  }
+
+  .site-footer__links a:hover,
+  .site-footer__links button:hover {
+    color: #fff;
+    text-decoration-color: currentColor;
+  }
+
+  .site-footer__staging {
+    margin-top: 20px;
+  }
+
+  @media (min-width: 900px) {
+    .site-footer__inner {
+      grid-template-columns: auto 1fr auto;
+      gap: 32px;
+    }
+  }
+
+  /* Leave room for the fixed call-to-action bar on small screens. */
+  @media (max-width: 1023px) {
+    :global(body[data-page='landing']) .site-footer {
+      padding-bottom: calc(28px + 76px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+</style>

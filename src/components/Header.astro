@@ -1,0 +1,144 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../assets/brand/m7-group-logo.png';
+import Icon from './Icon.astro';
+import CtaButton from './CtaButton.astro';
+import { brand, cta } from '../config/campaign';
+
+interface Props {
+  hideClaimCta?: boolean;
+}
+const { hideClaimCta = false } = Astro.props;
+---
+
+<header class="site-header" data-header>
+  <div class="container site-header__inner">
+    <a class="site-header__logo" href="/" aria-label={`${brand.name} — year-end health check`}>
+      <Image src={logo} alt={brand.name} height={40} width={Math.round((logo.width / logo.height) * 40)} densities={[1, 2, 3]} loading="eager" />
+    </a>
+
+    <div class="site-header__actions">
+      <a class="site-header__call" href={brand.phoneHref} data-phone="header">
+        <Icon name="phone" size={18} />
+        <span class="site-header__call-short">{cta.callLabel}</span>
+        <span class="site-header__call-number"><span class="visually-hidden">Call </span>{brand.phoneDisplay}</span>
+      </a>
+      {!hideClaimCta && (
+        <div class="site-header__claim" data-floating-cta>
+          <CtaButton location="header" compact />
+        </div>
+      )}
+    </div>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--paper);
+    border-bottom: 1px solid #e7e9f0;
+  }
+
+  .site-header__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: var(--header-h);
+  }
+
+  .site-header__logo {
+    display: block;
+    flex: none;
+    border-radius: 4px;
+  }
+
+  .site-header__logo img {
+    width: auto;
+    height: 30px;
+  }
+
+  .site-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* Call link: an outlined control on small screens, plain number on desktop */
+  .site-header__call {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: var(--radius-control);
+    box-shadow: inset 0 0 0 1.5px var(--m7-navy);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color 0.18s var(--ease),
+      color 0.18s var(--ease);
+  }
+
+  .site-header__call:hover {
+    background: var(--m7-navy);
+    color: #fff;
+  }
+
+  .site-header__call-number {
+    display: none;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .site-header__claim {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .site-header__logo img {
+      height: 40px;
+    }
+
+    .site-header__actions {
+      gap: 8px;
+    }
+
+    .site-header__call {
+      box-shadow: none;
+      padding: 0 14px;
+      font-size: 1rem;
+    }
+
+    .site-header__call:hover {
+      background: var(--m7-tint);
+      color: var(--ink);
+    }
+
+    .site-header__call-short {
+      display: none;
+    }
+
+    .site-header__call-number {
+      display: inline;
+    }
+
+    /* The claim button stands in while no in-page CTA or the form is on screen. */
+    .site-header__claim {
+      display: block;
+      transition:
+        opacity 0.2s var(--ease),
+        visibility 0.2s;
+    }
+
+    :global(body[data-floating-cta='hidden']) .site-header__claim {
+      opacity: 0;
+      visibility: hidden;
+    }
+  }
+</style>

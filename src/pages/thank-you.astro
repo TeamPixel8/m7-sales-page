@@ -1,0 +1,143 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SlashMark from '../components/SlashMark.astro';
+import { brand, thankYou } from '../config/campaign';
+---
+
+<Base page="thank-you" title={thankYou.title} hideClaimCta>
+  <section class="thanks on-navy" aria-labelledby="thanks-title">
+    <SlashMark class="thanks__mark" tone="#182a54" second="#1d3160" />
+    <div class="container thanks__grid">
+      <div class="thanks__lead">
+        <h1 id="thanks-title" class="thanks__title">
+          {thankYou.headline.map((line) => (
+            <>
+              <span class:list={['thanks__line', line.emphasis && 'accent']}>{line.text}</span>{' '}
+            </>
+          ))}
+        </h1>
+        <p class="thanks__body">{thankYou.body}</p>
+        <p class="thanks__call">
+          <span>{thankYou.callPrompt}</span>
+          <a class="btn btn--primary" href={brand.phoneHref} data-phone="thank-you">
+            <Icon name="phone" size={20} />
+            Call {brand.phoneDisplay}
+          </a>
+        </p>
+      </div>
+
+      <ol class="thanks__steps">
+        {thankYou.steps.map((step, i) => (
+          <li>
+            <span class="thanks__num" aria-hidden="true">{i + 1}</span>
+            <h2>{step.title}</h2>
+            <p>{step.body}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .thanks {
+    position: relative;
+    min-height: calc(100svh - var(--header-h) - 90px);
+    padding-block: var(--section);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .thanks :global(.thanks__mark) {
+    position: absolute;
+    z-index: -1;
+    right: -4%;
+    bottom: -20%;
+    width: auto;
+    height: 110%;
+  }
+
+  .thanks__grid {
+    display: grid;
+    gap: clamp(40px, 6vw, 64px);
+  }
+
+  .thanks__title {
+    font-size: var(--fs-display);
+    line-height: 1.02;
+    letter-spacing: var(--tracking-display);
+  }
+
+  .thanks__line {
+    display: block;
+  }
+
+  .thanks__body {
+    max-width: 40ch;
+    margin-top: clamp(18px, 2.4vw, 28px);
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    letter-spacing: -0.018em;
+  }
+
+  .thanks__call {
+    display: flex;
+    align-items: center;
+    gap: 14px 20px;
+    flex-wrap: wrap;
+    margin-top: clamp(28px, 4vw, 44px);
+    color: #fff;
+    font-weight: 500;
+  }
+
+  .thanks__steps li {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    column-gap: 16px;
+    row-gap: 4px;
+    padding-block: 22px;
+    border-top: 1px solid var(--line-on-navy);
+  }
+
+  .thanks__steps li:last-child {
+    border-bottom: 1px solid var(--line-on-navy);
+  }
+
+  .thanks__num {
+    grid-row: span 2;
+    color: var(--accent);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .thanks__steps h2 {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.024em;
+  }
+
+  .thanks__steps p {
+    grid-column: 2;
+    max-width: 44ch;
+  }
+
+  @media (min-width: 1024px) {
+    .thanks__grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--col-gap);
+      align-items: end;
+    }
+
+    .thanks__lead {
+      grid-column: 1 / span 7;
+    }
+
+    .thanks__steps {
+      grid-column: 8 / span 5;
+    }
+  }
+</style>

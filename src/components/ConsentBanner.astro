@@ -1,0 +1,86 @@
+---
+/**
+ * Consent notice for analytics and advertising tags. Rendered hidden;
+ * src/scripts/consent.ts shows it when a choice is needed.
+ */
+import { brand } from '../config/campaign';
+---
+
+<div class="consent" role="dialog" aria-modal="false" aria-labelledby="consent-title" data-consent hidden>
+  <p id="consent-title" class="consent__text">
+    We use cookies to measure how this page performs and to show relevant ads. You can change this at any time.{' '}
+    <a href={brand.privacyUrl} target="_blank" rel="noopener">Privacy Policy</a>
+  </p>
+  <div class="consent__actions">
+    <button type="button" class="btn btn--outline btn--compact" data-consent-decline>Decline</button>
+    <button type="button" class="btn btn--compact consent__accept" data-consent-accept>Accept</button>
+  </div>
+</div>
+
+<style>
+  .consent {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 50;
+    display: grid;
+    gap: 14px;
+    padding: 16px;
+    border-radius: var(--radius-media);
+    background: #fff;
+    box-shadow:
+      0 0 0 1px rgb(19 35 72 / 0.1),
+      0 20px 44px -16px rgb(19 35 72 / 0.4);
+    color: var(--ink-soft);
+    font-size: var(--fs-small);
+    line-height: 1.45;
+  }
+
+  .consent[hidden] {
+    display: none;
+  }
+
+  .consent__text a {
+    color: var(--ink);
+    font-weight: 500;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  .consent__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .consent__accept {
+    background: var(--m7-navy);
+    color: #fff;
+  }
+
+  .consent__accept:hover {
+    background: var(--navy-raised);
+  }
+
+  /* Sit above the small-screen action bar when both are showing. */
+  :global(body[data-floating-cta='visible']) .consent {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (min-width: 700px) {
+    .consent {
+      left: 24px;
+      right: auto;
+      bottom: 24px;
+      width: 400px;
+      padding: 20px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    :global(body[data-floating-cta='visible']) .consent {
+      bottom: 24px;
+    }
+  }
+</style>

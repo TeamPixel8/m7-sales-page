@@ -1,0 +1,24 @@
+{
+  "name": "m7-year-end-health-check",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "M7 Group — December 2026 year-end financial health check campaign landing page",
+  "engines": {
+    "node": ">=20.3.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "start": "node ./dist/server/entry.mjs",
+    "check:launch": "node scripts/prelaunch-check.mjs",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "@astrojs/netlify": "^8.2.14",
+    "@astrojs/node": "^11.1.15",
+    "@astrojs/vercel": "^12.0.0",
+    "astro": "^7.4.14"
+  }
+}

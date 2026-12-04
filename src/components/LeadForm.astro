@@ -1,0 +1,256 @@
+---
+/**
+ * The lead form. Validation rules live in src/lib/validation.ts and are shared
+ * with the server. Behaviour (states, submission, tracking) is in
+ * src/scripts/form.ts. Without JavaScript the browser's own validation applies
+ * and the form still posts to the endpoint.
+ */
+import Icon from './Icon.astro';
+import { brand, closing, cta } from '../config/campaign';
+import { publicConfig } from '../config/site';
+
+const f = closing.form;
+const fields = [
+  { name: 'fullName', type: 'text', inputmode: undefined, ...f.fields.fullName },
+  { name: 'businessName', type: 'text', inputmode: undefined, ...f.fields.businessName },
+  { name: 'email', type: 'email', inputmode: 'email', ...f.fields.email },
+  { name: 'phone', type: 'tel', inputmode: 'tel', ...f.fields.phone },
+] as const;
+---
+
+<form class="lead-form" method="post" action={publicConfig.leadEndpoint} data-lead-form>
+  <div class="lead-form__fields">
+    {fields.map((field) => (
+      <div class="field" data-field={field.name}>
+        <label class="field__label" for={`lead-${field.name}`}>{field.label}</label>
+        <input
+          class="field__input"
+          id={`lead-${field.name}`}
+          name={field.name}
+          type={field.type}
+          inputmode={field.inputmode}
+          autocomplete={field.autocomplete}
+          autocapitalize={field.type === 'text' ? 'words' : 'off'}
+          spellcheck="false"
+          required
+          aria-describedby={`lead-${field.name}-error`}
+        />
+        <p class="field__error" id={`lead-${field.name}-error`} hidden></p>
+      </div>
+    ))}
+  </div>
+
+  {/* Honeypot: hidden from people and assistive tech; bots tend to fill it. */}
+  <div class="lead-form__trap" aria-hidden="true">
+    <label for="lead-website">Website</label>
+    <input id="lead-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+  </div>
+
+  <div class="lead-form__turnstile" data-turnstile hidden></div>
+
+  <button class="btn btn--primary btn--block lead-form__submit" type="submit" data-submit>
+    <span data-submit-label data-idle={cta.label} data-busy={f.submitting}>{cta.label}</span>
+    <Icon name="arrow" size={20} class="btn__arrow" />
+    <span class="lead-form__spinner" aria-hidden="true"></span>
+  </button>
+
+  <p class="lead-form__status" role="alert" data-form-status data-generic={f.errorGeneric} data-unconfigured={f.errorNotConfigured} hidden>
+    <Icon name="alert" size={20} />
+    <span>
+      <span data-form-status-text></span>
+      <a href={brand.phoneHref} data-phone="form-error">{brand.phoneDisplay}</a>.
+    </span>
+  </p>
+
+  <p class="lead-form__call">
+    <span>{f.callPrefix}</span>
+    <a href={brand.phoneHref} data-phone="form">
+      <Icon name="phone" size={18} />
+      {brand.phoneDisplay}
+    </a>
+  </p>
+
+  <p class="lead-form__consent">
+    {f.consentNote}{' '}
+    <a href={brand.privacyUrl} target="_blank" rel="noopener">Privacy Policy</a>.
+  </p>
+</form>
+
+<style>
+  .lead-form {
+    display: grid;
+    gap: 20px;
+  }
+
+  .lead-form__fields {
+    display: grid;
+    gap: 16px var(--col-gap);
+  }
+
+  .field {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+  }
+
+  .field__label {
+    color: #fff;
+    font-size: var(--fs-small);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .field__input {
+    width: 100%;
+    height: var(--control-h);
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: #fff;
+    color: var(--ink);
+    /* 16px or more stops iOS zooming the page on focus. */
+    font-size: 1.0625rem;
+    font-weight: 500;
+    box-shadow: inset 0 0 0 1.5px transparent;
+    transition: box-shadow 0.18s var(--ease);
+    appearance: none;
+  }
+
+  .field__input:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-control);
+  }
+
+  .field__input[aria-invalid='true'] {
+    box-shadow: inset 0 0 0 2px var(--error);
+    background: #fff6f4;
+  }
+
+  .field__error {
+    display: flex;
+    gap: 6px;
+    color: var(--error-on-navy);
+    font-size: var(--fs-small);
+    font-weight: 500;
+    line-height: 1.35;
+  }
+
+  .field__error[hidden] {
+    display: none;
+  }
+
+  .lead-form__trap {
+    position: absolute;
+    left: -9999px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .lead-form__submit {
+    position: relative;
+    margin-top: 4px;
+  }
+
+  .lead-form__spinner {
+    display: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgb(19 35 72 / 0.3);
+    border-top-color: var(--m7-navy);
+    border-radius: 50%;
+    animation: lead-spin 0.7s linear infinite;
+  }
+
+  .lead-form[data-state='submitting'] .lead-form__spinner {
+    display: block;
+  }
+
+  .lead-form[data-state='submitting'] :global(.btn__arrow) {
+    display: none;
+  }
+
+  @keyframes lead-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .lead-form__status {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    border-radius: var(--radius-control);
+    background: rgb(255 180 166 / 0.12);
+    box-shadow: inset 0 0 0 1px rgb(255 180 166 / 0.5);
+    color: #fff;
+    font-size: var(--fs-small);
+    line-height: 1.45;
+  }
+
+  .lead-form__status[hidden] {
+    display: none;
+  }
+
+  .lead-form__status :global(svg) {
+    flex: none;
+    margin-top: 1px;
+    color: var(--error-on-navy);
+  }
+
+  .lead-form__status a {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .lead-form__call {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    color: var(--on-navy-soft);
+  }
+
+  .lead-form__call a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: #fff;
+    font-size: 1.125rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+  }
+
+  .lead-form__call a:hover {
+    color: var(--accent);
+  }
+
+  .lead-form__consent {
+    padding-top: 18px;
+    border-top: 1px solid var(--line-on-navy);
+    color: var(--on-navy-muted);
+    font-size: var(--fs-fine);
+    line-height: 1.55;
+    letter-spacing: 0;
+  }
+
+  .lead-form__consent a {
+    color: var(--on-navy-soft);
+    text-underline-offset: 3px;
+  }
+
+  .lead-form__consent a:hover {
+    color: #fff;
+  }
+
+  @media (min-width: 620px) {
+    .lead-form__fields {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

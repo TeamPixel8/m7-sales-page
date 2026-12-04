@@ -1,0 +1,151 @@
+# Handoff — M7 year-end health check landing page
+
+Prepared 4 December 2026 for review by Pixel8 and M7 Group.
+
+## Where things stand
+
+| Item | State |
+| --- | --- |
+| Landing page and thank-you page | Built, reviewed at 375, 390, 430, 768, 1024, 1440 and 1920px |
+| Lead form and endpoint | Built and tested end to end against local mock services |
+| Click-to-call | Working on every phone link, `tel:+19057645664` |
+| Tracking | Built and tested with dummy IDs. **No real IDs configured, nothing verified in Meta or GA4** |
+| Lead delivery to M7 and Pixel8 inboxes | **Not configured.** Needs an email API key and recipient addresses |
+| Staging deployment | **Not deployed.** No hosting account was available to the build session. See "Get a staging link" |
+| Real VSL, client videos, case-study results | **Outstanding from M7.** Marked placeholders stand in on staging |
+
+Screenshots of the current build are in [`docs/screenshots/`](screenshots/).
+
+## Get a staging link
+
+The code is on branch `claude/intelligent-franklin-29tbxe`. Fastest route:
+
+1. Go to vercel.com/new and import `TeamPixel8/m7-sales-page`.
+2. Choose the branch above. Leave the detected Astro settings as they are.
+3. Add no variables for a look-only preview, or the variables in "Settings still needed" for a working form.
+4. Deploy. The preview URL is the staging link.
+
+Netlify works the same way. Details are in the [README](../README.md#deploy).
+
+Without delivery settings the page is fully browsable, but the form tells visitors it is not accepting requests yet and points them to the phone number. It never shows a false success.
+
+## What was built
+
+1. **Header.** Official M7 logo, click-to-call. On desktop the claim button appears in the header whenever no in-page button or the form is on screen.
+2. **Hero.** "December 2026 offer", the headline on three fixed lines with the last in M7 orange, the "FREE year-end financial health check" line.
+3. **VSL.** Large 16:9 player. Poster and play button only until the visitor presses play; then native controls, sound on, captions on by default. No autoplay. Supports a self-hosted file, YouTube or Vimeo.
+4. **Primary CTA.** "Claim My Free Health Check" with "No cost. No obligation.", smooth-scrolls to the form and focuses the first field on desktop.
+5. **Three benefits** as ruled rows with drawn icons, beside a sample report visual (conditional on M7's confirmation).
+6. **Industries.** Trucking & Logistics, Construction & Trades, Restaurants & Hospitality. No results are shown because none have been supplied.
+7. **Two client video slots**, each removable on its own.
+8. **Closing section.** "Start 2027 with financial clarity.", the four-field form with persistent labels, "Or call us", privacy note linking to M7's privacy policy.
+9. **Footer.** Logo, copyright, Privacy Policy, Terms & Conditions, cookie settings.
+
+Plus: mobile action bar (claim and call) that hides while a CTA, the form or a focused field is on screen; cookie notice; `/thank-you/` page; a plain fallback for visitors without JavaScript.
+
+## Design decisions to review
+
+- **Colour.** The mockup uses a bright blue. M7's site does not: its palette is navy `#132348` and orange `#EE8415` on white, with a pale tint `#F5F5FF`. The brief makes the live site the source of truth for brand, so the page is navy and white with orange for the action colour and headline emphasis. This is the one deliberate departure from the mockup. The action colour is a single token (`--accent` in `src/styles/global.css`) if M7 prefers otherwise.
+- **Type.** Inter, because it is the typeface m7group.ca uses. Headings are set tight at weight 700 as on the M7 site.
+- **Layout.** Left-aligned on a 12-column grid at M7's 1240px container width. The video straddles the edge where the navy hero meets the white page. Benefits are ruled rows, not cards. The slash from the M7 logo is used once large (closing section) and once small (hero label).
+- **The person in the placeholder thumbnail** is from the team photograph on M7's own homepage, not the AI-generated figure in the mockup. It is marked as a placeholder. Confirm M7 is comfortable with it standing in on staging.
+- **Supporting copy.** The brief supplied headings and button labels. The short descriptions under each benefit, the closing paragraph and the thank-you page were written for this build and are flagged as draft in `src/config/campaign.ts`. They make no numerical or outcome claims.
+
+## Outstanding from M7
+
+| Needed | Used for | Until it arrives |
+| --- | --- | --- |
+| Official VSL file or Vimeo/YouTube ID, thumbnail, captions (`.vtt`), running time | Section 3 | Marked placeholder on staging; removed in production |
+| Two client testimonial videos, names, business names, written permission | Section 7 | Marked placeholder slates; removed in production |
+| Verified results for each industry, with client permission | Section 6 | "Verified result pending" on staging; nothing in production, and the heading changes to "Built for the way your industry runs." |
+| Confirmation that a written report is part of the offer | Sample report in section 5 | Shown with a note on staging; removed in production |
+| Offer scope and sign-off on draft supporting copy | Sections 5, 8, thank-you page | Draft copy in place |
+| Confirmation of phone number and staffed hours | Every call link | `(905) 764-5664`, taken from m7group.ca |
+| Response-time commitment, if any | Thank-you page | No timeframe is promised |
+| Own photography for the three industries, if available | Section 6 | Licensed stock photographs ([credits](CREDITS.md)) |
+| Confirmation that the privacy policy covers this form and ad tracking | Form note, cookie notice | Links to m7group.ca/privacy-policy/ |
+
+## Settings still needed
+
+None of these were available during the build, so none are configured. All go in the host's environment variables. Nothing secret is in the code or the repository.
+
+| Setting | Who has it | Purpose |
+| --- | --- | --- |
+| `RESEND_API_KEY`, `LEAD_NOTIFY_FROM` | Pixel8 (create a Resend account, verify a sending domain) | Sends lead emails |
+| `LEAD_NOTIFY_TO` | M7 and Pixel8 inbox addresses | Who receives leads |
+| `LEAD_WEBHOOK_URL`, `LEAD_WEBHOOK_SECRET` | Optional, if leads should also go to a CRM or sheet | Second delivery channel |
+| `PUBLIC_META_PIXEL_ID`, `META_CAPI_TOKEN` | M7's Meta Business account | Pixel and Conversions API |
+| `PUBLIC_GTM_ID` or `PUBLIC_GA4_ID` | M7's Google account | Analytics |
+| `PUBLIC_CONSENT_MODE` | M7 decision | `opt-in` (default) or `opt-out` |
+| `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional, free Cloudflare account | Extra bot protection |
+| `PUBLIC_SITE_ENV=production`, `PUBLIC_SITE_URL` | Set at launch | Removes placeholder content, sets canonical URL |
+
+Resend was chosen as the email service because it needs only an API key. Any other route works through the webhook channel.
+
+## What has been tested, and how
+
+Everything below was run against a local build on 4 December 2026. Nothing has been tested on a deployed URL or against a live third-party service.
+
+**Automated, 22 of 22 passing** (`npm run test:e2e`; Resend, the webhook receiver and the Meta Graph API replaced by a local mock):
+
+- Page loads with no console errors and contacts no outside host before consent.
+- Every phone link dials `tel:+19057645664` and is tracked with its location.
+- CTA scrolls to the form, focuses the first field, is tracked.
+- Header button (desktop) and action bar (mobile) show and hide correctly; no horizontal overflow at 390px.
+- VSL loads only on play, has controls and a default captions track, sound on; reports start, 25, 50, 75 and complete, each once. A testimonial video reports separately and pauses the VSL.
+- Empty and invalid submissions show a message per field, move focus, send nothing.
+- A valid lead after accepting cookies: email sent to both recipients with reply-to set and attribution included; webhook signed correctly; one Conversions API `Lead` with hashed identifiers; one browser `Lead` with the same event ID; no personal information in any analytics call; reload does not convert again.
+- Same person again: thank-you page, no second delivery, no second conversion.
+- Cookies declined: no tags, no Conversions API event, lead still delivered.
+- Thank-you page opened directly: no conversion.
+- JavaScript off: browser validation applies, lead is delivered, thank-you page shown.
+- No delivery channel configured, or every channel failing: error with phone number, no success, no conversion; a retry after recovery succeeds once.
+- One channel failing while another succeeds: lead is kept, failure is logged.
+- Server-side validation, honeypot, too-fast submissions, cross-site posts, oversized bodies, wrong methods and rate limiting.
+- Server logs contain no personal information.
+
+**Also checked by hand or script:**
+
+- Screenshots reviewed at all seven widths, plus form error, sticky bar and cookie notice states.
+- Production build with all placeholders outstanding: no placeholder text, video, report or result reaches the page.
+- GTM mode: container requested only after consent.
+- Builds succeed for the Node, Vercel and Netlify targets. The Vercel and Netlify outputs were inspected but **not deployed**.
+- axe-core (WCAG 2.0/2.1/2.2 A and AA rules) on both pages, desktop and mobile, including the error and video-playing states: 0 violations. Solid colour pairs were also calculated by hand; the lowest is 4.98:1. Text over the video thumbnail (the "Play video" label on its dark gradient) cannot be measured automatically and was checked by eye only.
+- Keyboard: logical tab order, visible focus ring on every control, skip link.
+- Lab performance on the local build, phone profile with 4x CPU slowdown and a 1.6 Mbps connection: largest contentful paint about 0.8s, layout shift 0.0005, 10 requests, 328 KB transferred. These are lab figures from a local server, not field results. The targets in the brief (LCP 2.5s, CLS 0.1, INP 200ms) still need checking on the deployed URL with PageSpeed Insights; INP was not measured.
+
+**Not tested:**
+
+- A real email arriving in a real inbox.
+- Real Meta Pixel, Conversions API, GTM or GA4 receiving events.
+- Turnstile (code path is written, no keys to try it with).
+- YouTube and Vimeo playback (code is written; the tests use a self-hosted file).
+- Real phones. Mobile checks used Chromium's device emulation, not iOS Safari or Android Chrome on hardware.
+- The deployed page on Vercel or Netlify.
+
+## Known limits
+
+- The rate limit and duplicate memory live in the server instance's memory. On serverless hosts each instance keeps its own, so they are a first line of defence, not a guarantee. Every lead carries a reference ID for de-duplication downstream, and Resend is sent an idempotency key.
+- `npm audit` reports 13 advisories (9 moderate, 4 high). All are in the Vercel and Netlify adapters' build tooling (`tar`, `path-to-regexp`, `minimatch`, `archiver`), not in `astro`, `@astrojs/node` or this project's own code. The non-breaking fix changes nothing; the forced fix downgrades the Vercel adapter by four major versions. Re-run `npm audit` when the adapters publish updates.
+- The repository is **public** on GitHub. It contains no secrets, but it does contain M7's logo and this campaign's copy ahead of launch. Make it private if that matters.
+- English only.
+
+## Pre-launch checklist
+
+Run `npm run check:launch` first; it reports the configuration items automatically.
+
+- [ ] Official VSL, thumbnail and captions in place; `vsl.status` is `'approved'`
+- [ ] Sample report set to `'approved'` or `'off'`
+- [ ] Client videos and industry results either approved with written permission, or left out
+- [ ] All draft copy signed off by M7; offer scope and "No cost. No obligation." confirmed
+- [ ] Phone number confirmed and staffed during ad hours
+- [ ] `PUBLIC_SITE_ENV=production` and `PUBLIC_SITE_URL` set; site rebuilt
+- [ ] Lead delivery configured; a test lead received by both M7 and Pixel8
+- [ ] Meta Pixel ID and Conversions API token set; test `Lead` seen in Events Manager from browser and server, de-duplicated
+- [ ] `META_TEST_EVENT_CODE` removed
+- [ ] GTM or GA4 configured; events visible; `generate_lead` marked as a key event
+- [ ] Consent mode confirmed; privacy policy covers the form and tracking
+- [ ] Page checked on a real iPhone and a real Android phone: video, captions, form, action bar, call links
+- [ ] PageSpeed Insights run on the live URL
+- [ ] Ad destination URLs carry UTM parameters; a test click shows them on the resulting lead
+- [ ] Custom domain and HTTPS in place

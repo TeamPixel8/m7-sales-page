@@ -1,0 +1,109 @@
+---
+import Icon from './Icon.astro';
+import SampleReport from './SampleReport.astro';
+import { benefits } from '../config/campaign';
+import { isVisible } from '../config/site';
+
+const showReport = isVisible(benefits.sampleReport.status);
+---
+
+<section class="section benefits" aria-labelledby="benefits-title">
+  <div class="container benefits__grid">
+    <div class="benefits__intro">
+      <h2 id="benefits-title" class="h2">{benefits.heading}</h2>
+      {showReport && <SampleReport />}
+    </div>
+
+    <ul class="benefits__list">
+      {benefits.items.map((item) => (
+        <li class="benefit">
+          <Icon name={item.icon as 'savings' | 'gaps' | 'plan'} size={32} class="benefit__icon" />
+          <h3 class="benefit__title">{item.title}</h3>
+          <p class="benefit__body">{item.body}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<style>
+  .benefits__grid {
+    display: grid;
+    gap: clamp(28px, 5vw, 48px);
+  }
+
+  .benefits__intro {
+    display: grid;
+    gap: clamp(24px, 4vw, 44px);
+    align-content: start;
+  }
+
+  .benefit {
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: 18px;
+    row-gap: 6px;
+    padding-block: clamp(20px, 2.6vw, 30px);
+    border-top: 1px solid var(--m7-line);
+  }
+
+  .benefit:last-child {
+    border-bottom: 1px solid var(--m7-line);
+  }
+
+  .benefit :global(.benefit__icon) {
+    grid-row: span 2;
+    margin-top: 1px;
+    color: var(--ink);
+  }
+
+  .benefit__title {
+    font-size: var(--fs-h3);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.024em;
+  }
+
+  .benefit__body {
+    grid-column: 2;
+    max-width: 52ch;
+  }
+
+  @media (min-width: 1024px) {
+    .benefits__grid {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--col-gap);
+      align-items: start;
+    }
+
+    .benefits__intro {
+      grid-column: 1 / span 5;
+    }
+
+    .benefits__list {
+      grid-column: 7 / span 6;
+      /* Line the first rule up with the cap height of the heading. */
+      margin-top: 0.6rem;
+      /* Share the column height so the last rule lands with the report's edge. */
+      display: grid;
+      grid-auto-rows: 1fr;
+      align-self: stretch;
+    }
+
+    .benefit {
+      align-content: start;
+      padding-block: 32px;
+    }
+  }
+
+  /* On small screens the report follows the list instead of splitting it from its heading. */
+  @media (max-width: 1023px) {
+    .benefits__intro {
+      display: contents;
+    }
+
+    .benefits__grid :global(.report) {
+      order: 3;
+    }
+  }
+</style>

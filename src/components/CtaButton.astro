@@ -1,0 +1,28 @@
+---
+/**
+ * The primary call to action. Always the same words and the same treatment;
+ * it scrolls to the lead form. `location` is reported to analytics.
+ */
+import Icon from './Icon.astro';
+import { cta } from '../config/campaign';
+
+interface Props {
+  location: string;
+  compact?: boolean;
+  block?: boolean;
+  /** Marks an in-page CTA so the floating CTAs hide while it is on screen. */
+  anchor?: boolean;
+  class?: string;
+}
+const { location, compact = false, block = false, anchor = false, class: className } = Astro.props;
+---
+
+<a
+  class:list={['btn', 'btn--primary', compact && 'btn--compact', block && 'btn--block', className]}
+  href={`#${cta.formId}`}
+  data-cta={location}
+  data-cta-anchor={anchor ? '' : undefined}
+>
+  <span>{cta.label}</span>
+  {!compact && <Icon name="arrow" size={20} class="btn__arrow" />}
+</a>
