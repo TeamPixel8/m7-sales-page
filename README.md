@@ -42,17 +42,20 @@ npm i --no-save playwright && npx playwright install chromium
 
 ## Change the content
 
-Everything a campaign manager would change lives in **`src/config/campaign.ts`**: copy, phone number, policy links, the video, the three industries, client videos and form labels. No layout file needs touching.
+Everything a campaign manager would change lives in **`src/config/campaign.ts`**: copy, phone number, policy links, the video, the case studies, client reviews and videos, and form labels. No layout file needs touching.
 
 Each unfinished item carries a `status`:
 
 | Status | Staging (`PUBLIC_SITE_ENV=staging`) | Production |
 | --- | --- | --- |
 | `'placeholder'` | Shown with a dashed "placeholder" marker | Removed from the page |
+| `'unconfirmed'` | Shown as it would appear live, no marker | Removed from the page |
 | `'approved'` | Shown | Shown |
 | `'off'` | Hidden | Hidden |
 
-So a production build can never ship a placeholder video, an unconfirmed sample report or an invented result. If no industry has a verified result, production swaps the heading "Real businesses. Real results." for `industries.fallbackHeading`.
+`'unconfirmed'` is for real content that M7 has not yet signed off for this page, such as a case study taken from m7group.ca whose client has not confirmed they are happy to be featured here.
+
+So a production build can never ship a placeholder video, an unconfirmed sample report, or a client result nobody has signed off. If no case study is approved, production swaps the heading "Real businesses. Real results." and its intro for `industries.fallbackHeading` and `industries.fallbackIntro`.
 
 ### Swap in the real VSL
 
@@ -64,17 +67,24 @@ So a production build can never ship a placeholder video, an unconfirmed sample 
 
 The video never autoplays. Nothing from it is requested until the visitor presses play.
 
-### Add a verified result or a client video
+### Case studies, client reviews and client videos
 
 ```ts
-// industries.items[n]
-result: { figure: '$48,200', label: 'in tax savings identified', context: '12-truck fleet, Ontario' },
+// industries.items[n].caseStudy — `figure` only when M7 has published one
+caseStudy: { status: 'approved', client: 'Etlas Freight', figure: '$697,569', outcome: 'recovered in sales tax', body: 'What M7 did, in a sentence or two.' },
 
-// testimonials.items[n]
+// testimonials.reviews[n] — a summary of what the client said, shown without quotation marks
+{ status: 'approved', name: 'Client name', detail: 'Business or industry', summary: 'What they said, summarised.' },
+
+// testimonials.videos[n] — shown above the written reviews
 status: 'approved', name: 'Client name', detail: 'Business, industry', poster: importedImage, video: { provider: 'vimeo', src: 'VIDEO_ID' },
 ```
 
-Only add figures and people M7 has verified and has written permission to publish.
+The current case studies and reviews come from [M7's published case studies](https://m7group.ca/odoo-accounting-case-studies/) and are marked `'unconfirmed'`. Switch each to `'approved'` once M7 has confirmed the client name, the wording and permission to feature the client. Use a client's exact words only once M7 has confirmed the excerpt.
+
+`industries.note` is the line under the case studies that says the results are not from the free health check and are not guaranteed. Keep it whenever a result is shown.
+
+Only add figures and people M7 has verified and has permission to publish.
 
 ### Colours and type
 

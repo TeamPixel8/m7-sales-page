@@ -4,7 +4,7 @@
  */
 const env = import.meta.env;
 
-/** 'staging' shows placeholder markers. 'production' strips unapproved content. */
+/** 'staging' shows placeholder markers and unconfirmed content. 'production' strips both. */
 export const siteEnv: 'staging' | 'production' =
   env.PUBLIC_SITE_ENV === 'production' ? 'production' : 'staging';
 export const isStaging = siteEnv === 'staging';
@@ -27,8 +27,8 @@ export const publicConfig = {
 export type PublicConfig = typeof publicConfig;
 
 /** True when a piece of content with this status should be rendered. */
-export function isVisible(status: 'placeholder' | 'approved' | 'off'): boolean {
+export function isVisible(status: 'placeholder' | 'unconfirmed' | 'approved' | 'off'): boolean {
   if (status === 'approved') return true;
-  if (status === 'placeholder') return isStaging;
+  if (status === 'placeholder' || status === 'unconfirmed') return isStaging;
   return false;
 }

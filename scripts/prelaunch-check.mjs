@@ -54,15 +54,27 @@ const benefits = block('benefits');
 const report = benefits.slice(benefits.indexOf('sampleReport'));
 check(statusOf(report) !== 'placeholder', blockers, 'Sample report is unconfirmed. Set benefits.sampleReport.status to \'approved\' if M7 confirms a report is part of the offer, or \'off\' to remove it.', `Sample report decided (${statusOf(report)})`);
 
+const statuses = (text) => [...text.matchAll(/status:\s*'(\w+)'/g)].map((m) => m[1]);
+const count = (list, value) => list.filter((s) => s === value).length;
+const SIGN_OFF = "left out of a production build until M7 confirms the client name, the wording and permission to feature them, and the status is set to 'approved'";
+
 const industries = block('industries');
-const results = industries.match(/result:\s*(null|\{)/g) || [];
-const missing = results.filter((r) => r.includes('null')).length;
-check(missing === 0, warnings, `${missing} of ${results.length} industries have no verified result. In production the section heading falls back to "${(industries.match(/fallbackHeading:\s*\[([^\]]+)\]/)?.[1] || '').replace(/'/g, '').replace(/,\s*/g, ' ')}" and no figures are shown.`, 'Every industry has a verified result');
+const cards = (industries.match(/caseStudy:\s*(null|\{)/g) || []).length;
+const studies = statuses(industries);
+const fallback = (industries.match(/fallbackHeading:\s*\[([^\]]+)\]/)?.[1] || '').replace(/'/g, '').replace(/,\s*/g, ' ');
+const pendingStudies = count(studies, 'unconfirmed');
+const noStudy = cards - count(studies, 'approved') - pendingStudies;
+const fallbackNote = count(studies, 'approved') === 0 ? ` With none approved, the production heading falls back to "${fallback}" and no results are shown.` : '';
+check(pendingStudies === 0, warnings, `${pendingStudies} of ${cards} case studies are 'unconfirmed'. They are ${SIGN_OFF}.${fallbackNote}`);
+check(noStudy === 0, warnings, `${noStudy} of ${cards} industries have no case study.${pendingStudies === 0 ? fallbackNote : ''}`);
+if (count(studies, 'approved') === cards) passed.push('Every industry has an approved case study');
 
 const testimonials = block('testimonials');
-const clipStatuses = [...testimonials.matchAll(/status:\s*'(\w+)'/g)].map((m) => m[1]);
-const pendingClips = clipStatuses.filter((s) => s === 'placeholder').length;
-check(pendingClips === 0, warnings, `${pendingClips} of ${clipStatuses.length} client videos are placeholders. They are removed from a production build until approved videos, names and written permission are in place.`, 'Client videos decided');
+const videosAt = testimonials.indexOf('videos:');
+const reviews = statuses(testimonials.slice(0, videosAt));
+const clips = statuses(testimonials.slice(videosAt));
+check(count(reviews, 'unconfirmed') === 0, warnings, `${count(reviews, 'unconfirmed')} of ${reviews.length} client reviews are 'unconfirmed'. They are ${SIGN_OFF}.`, `Client reviews decided (${count(reviews, 'approved')} approved)`);
+check(count(clips, 'placeholder') === 0, warnings, `${count(clips, 'placeholder')} of ${clips.length} client videos are placeholders. They are removed from a production build until approved videos, names and written permission are in place.`, `Client videos decided (${count(clips, 'approved')} approved, ${count(clips, 'off')} off)`);
 
 // --- Site -----------------------------------------------------------------------
 check(settings.PUBLIC_SITE_ENV === 'production', blockers, 'PUBLIC_SITE_ENV is not "production". Placeholder markers are still shown.', 'Production mode');
@@ -95,7 +107,8 @@ confirm.push(
   'Offer scope: what the free health check includes, who delivers it, and that "No cost. No obligation." is accurate.',
   'Supporting copy written for this build (benefit descriptions, closing paragraph, thank-you page steps) is approved by M7.',
   'Response time: the thank-you page promises contact but no timeframe. Add one only if M7 commits to it.',
-  'Every client result and video has written client permission on file.',
+  'Every case study, client review and client video has the client\'s permission on file, and names and figures match what M7 publishes.',
+  'The results note under the case studies ("not from the free health check… not guaranteed") is worded the way M7 wants it.',
   `Consent mode is "${settings.PUBLIC_CONSENT_MODE === 'opt-out' ? 'opt-out' : 'opt-in'}". Confirm this is right for M7's privacy obligations.`,
   'Privacy policy at m7group.ca/privacy-policy/ covers this form, the Meta Pixel and analytics cookies.',
   'A real test lead has been submitted on the live URL and received by both M7 and Pixel8.',

@@ -5,10 +5,13 @@
  * `status` fields control what happens to unfinished content:
  *   'placeholder'  shown on staging with a visible "Placeholder" marker,
  *                  removed automatically from a production build
+ *   'unconfirmed'  real content that M7 has not yet signed off for this page;
+ *                  shown on staging exactly as it would appear live, removed
+ *                  from a production build until switched to 'approved'
  *   'approved'     real, signed-off content; shown everywhere
  *   'off'          never shown
  *
- * Run `npm run check:launch` to list everything still marked as a placeholder.
+ * Run `npm run check:launch` to list everything not yet approved.
  */
 import type { ImageMetadata } from 'astro';
 
@@ -17,7 +20,7 @@ import trucking from '../assets/industries/trucking.jpg';
 import construction from '../assets/industries/construction.jpg';
 import restaurant from '../assets/industries/restaurant.jpg';
 
-export type ContentStatus = 'placeholder' | 'approved' | 'off';
+export type ContentStatus = 'placeholder' | 'unconfirmed' | 'approved' | 'off';
 
 export interface VideoSource {
   /** 'file' = self-hosted MP4, 'youtube' / 'vimeo' = video ID only (not the full URL) */
@@ -27,13 +30,16 @@ export interface VideoSource {
   captions?: { src: string; srclang: string; label: string }[];
 }
 
-export interface CaseStudyResult {
-  /** The measured outcome, e.g. "$48,200" */
-  figure: string;
-  /** What the figure measures, e.g. "in tax savings identified" */
-  label: string;
-  /** Who it was for, as approved by the client, e.g. "12-truck fleet, Ontario" */
-  context?: string;
+export interface CaseStudy {
+  status: ContentStatus;
+  /** Client name, as M7 publishes it. */
+  client: string;
+  /** A figure M7 has published, e.g. "$697,569". Leave out when there is none: never estimate one. */
+  figure?: string;
+  /** With a figure: what it measures. Without one: the outcome in a few words. */
+  outcome: string;
+  /** One or two sentences on what M7 did. */
+  body: string;
 }
 
 export const brand = {
@@ -124,37 +130,66 @@ export const benefits = {
   },
 };
 
+/**
+ * Case studies and client reviews come from M7's published case studies page,
+ * https://m7group.ca/odoo-accounting-case-studies/ (checked 2026-12-07), using
+ * the wording in Pixel8's content handoff. Each one stays 'unconfirmed' until M7
+ * has confirmed the client name, the result and permission to feature the client
+ * on this page. Then switch it to 'approved'.
+ */
 export const industries = {
   heading: ['Real businesses.', 'Real results.'],
+  intro: 'See how M7 helps businesses uncover financial opportunities, improve their books and take control of their operations.',
   /**
-   * Used instead of `heading` in production when no case study has an approved
-   * result, so the page never promises outcomes it does not show.
+   * Used instead of `heading` and `intro` in production when no case study is
+   * approved, so the page never promises outcomes it does not show.
    */
   fallbackHeading: ['Built for the way', 'your industry runs.'],
-  intro: 'M7 works with owner-operators and growing companies in the industries that keep Canada moving.',
+  fallbackIntro: 'M7 works with owner-operators and growing companies in the industries that keep Canada moving.',
+  /** Shown under the case studies. Keeps the results from reading as typical, guaranteed or part of the free offer. */
+  note: 'These results come from full M7 engagements, not from the free health check. Every business is different, and results are not guaranteed.',
   items: [
     {
       name: 'Trucking & Logistics',
       image: trucking as ImageMetadata,
       alt: 'A transport truck on the highway',
       focus: 'center',
-      result: null as CaseStudyResult | null,
+      caseStudy: {
+        status: 'unconfirmed',
+        client: 'Etlas Freight',
+        figure: '$697,569',
+        outcome: 'recovered in sales tax',
+        body: 'M7 identified overlooked tax credits, helped recover the funds through CRA audit assistance and migrated the cross-border freight business from Sage 50 to Odoo.',
+      } as CaseStudy | null,
     },
     {
       name: 'Construction & Trades',
       image: construction as ImageMetadata,
       alt: 'A building under construction',
       focus: 'center',
-      result: null as CaseStudyResult | null,
+      caseStudy: {
+        status: 'unconfirmed',
+        client: 'TerraVax',
+        outcome: 'Field operations and accounting connected',
+        body: 'M7 helped integrate truck operations, staff timekeeping and financial processes, giving management better oversight.',
+      } as CaseStudy | null,
     },
     {
+      // Retail & E-commerce (GoodMinds and associated businesses) replaces this card as soon as its photograph is in.
       name: 'Restaurants & Hospitality',
       image: restaurant as ImageMetadata,
       alt: 'A restaurant dining room set for service',
       focus: 'center',
-      result: null as CaseStudyResult | null,
+      caseStudy: null as CaseStudy | null,
     },
+    /*
+     * Also supplied, ready to swap in or add as a fourth card (needs a manufacturing photo):
+     *   name: 'Manufacturing', client: 'Michigan cabinetry company',
+     *   outcome: 'Financial records restored',
+     *   body: 'M7 corrected outstanding receivables and payables, reconciled bank accounts and addressed stock valuation errors.'
+     */
   ],
+  /** Shown on staging only, for an industry whose case study is still missing. */
   placeholderResult: {
     title: 'Verified result pending',
     body: 'Figure and client details to be supplied by M7.',
@@ -163,9 +198,51 @@ export const industries = {
 
 export const testimonials = {
   heading: 'Hear it from M7 clients',
-  items: [
+  /**
+   * Written reviews. Each `summary` is a summary of what the client said, not
+   * their exact words, so the page sets it without quotation marks. Use an exact
+   * excerpt only once M7 has confirmed it with the client.
+   */
+  reviews: [
     {
-      status: 'placeholder' as ContentStatus,
+      status: 'unconfirmed' as ContentStatus,
+      name: 'Buerhan Maierdan',
+      detail: 'Etlas Freight',
+      summary: 'Praised M7’s cross-border accounting expertise, Odoo migration and assistance recovering nearly $700,000.',
+    },
+    {
+      status: 'unconfirmed' as ContentStatus,
+      name: 'David Vargas',
+      detail: 'TerraVax',
+      summary: 'Highlighted the team’s ability to unify scheduling, employee tracking and accounting.',
+    },
+    {
+      status: 'unconfirmed' as ContentStatus,
+      name: 'Ivan Monrreal',
+      detail: 'Restaurant operations',
+      summary: 'Reported better financial organization and visibility after transitioning to Odoo.',
+    },
+    {
+      status: 'unconfirmed' as ContentStatus,
+      name: 'Achilles',
+      detail: 'Retail / multi-entity operations',
+      summary: 'Praised M7’s bookkeeping cleanup, inventory improvements and combined ERP and accounting expertise.',
+    },
+  ],
+  /** Tells readers the reviews are summaries and where the originals are. */
+  reviewsSource: {
+    text: 'Summarised from client reviews published on',
+    label: 'm7group.ca',
+    href: 'https://m7group.ca/odoo-accounting-case-studies/',
+  },
+  /**
+   * Client videos. Off until M7 supplies real ones: add the video, a poster,
+   * the client's name and business, then set the status to 'approved'.
+   * They appear above the written reviews.
+   */
+  videos: [
+    {
+      status: 'off' as ContentStatus,
       id: 'testimonial-1',
       title: 'Client video 1',
       name: 'Client name',
@@ -178,7 +255,7 @@ export const testimonials = {
       } as VideoSource,
     },
     {
-      status: 'placeholder' as ContentStatus,
+      status: 'off' as ContentStatus,
       id: 'testimonial-2',
       title: 'Client video 2',
       name: 'Client name',

@@ -38,12 +38,22 @@ try {
 
 // --- Tiny harness -------------------------------------------------------------
 const results = [];
+class Skip extends Error {}
+/** Call inside a test when the page has nothing for it to check. */
+function skip(reason) {
+  throw new Skip(reason);
+}
 async function test(name, fn) {
   try {
     await fn();
     results.push({ name, ok: true });
     console.log(`  ok    ${name}`);
   } catch (error) {
+    if (error instanceof Skip) {
+      results.push({ name, ok: true, skipped: true });
+      console.log(`  skip  ${name}\n        ${error.message}`);
+      return;
+    }
     results.push({ name, ok: false, error });
     console.log(`  FAIL  ${name}\n        ${String(error?.message || error).split('\n').join('\n        ')}`);
   }
@@ -274,6 +284,27 @@ async function main() {
     await mobile.context.close();
   });
 
+  await test('case studies and client reviews show the supplied content, with the results note and no quotation marks', async () => {
+    const { context, page } = await open(main.base);
+    const proof = page.locator('section.proof');
+    const cards = proof.locator('.industry');
+    equal(await cards.count(), 3, 'industry cards');
+    const first = (await cards.first().innerText()).replace(/\s+/g, ' ');
+    assert(first.includes('Trucking & Logistics') && first.includes('Etlas Freight'), 'the first card is the Etlas Freight case study');
+    assert(first.includes('$697,569') && first.includes('recovered in sales tax'), 'the published figure and what it measures');
+    equal(await proof.locator('.industry__outcome strong').count(), 1, 'only the one published figure is shown as a figure');
+    const note = await proof.locator('.proof__note').first().innerText();
+    assert(/not from the free health check/.test(note) && /not guaranteed/.test(note), 'results note sits under the case studies');
+    const reviews = proof.locator('.review');
+    equal(await reviews.count(), 4, 'client reviews');
+    const reviewText = await proof.locator('.reviews').innerText();
+    assert(!/["“”]/.test(reviewText), 'review summaries are not presented as quotations');
+    const source = proof.locator('.proof__note a');
+    equal(await source.getAttribute('href'), 'https://m7group.ca/odoo-accounting-case-studies/', 'reviews link to where M7 publishes them');
+    assert(!(await proof.innerText()).includes('Placeholder'), 'no placeholder marker is left in the section');
+    await context.close();
+  });
+
   console.log('\nVideo');
   await test('VSL loads on click with controls and captions, and reports start, 25/50/75 and complete', async () => {
     const { context, page, state } = await open(main.base);
@@ -306,6 +337,10 @@ async function main() {
     await page.locator('[data-video="vsl"] .video__facade').click();
     await page.waitForFunction(() => window.__m7Events.some((e) => e.event === 'video_start'), null, { timeout: 8000 });
     const clip = page.locator('[data-kind="testimonial"]').first();
+    if ((await clip.count()) === 0) {
+      await context.close();
+      skip('No client video is switched on in src/config/campaign.ts (testimonials.videos).');
+    }
     await clip.scrollIntoViewIfNeeded();
     await clip.locator('.video__facade').click();
     await page.waitForFunction(() => window.__m7Events.some((e) => e.event === 'video_start' && e.video_kind === 'testimonial'), null, { timeout: 8000 });
@@ -564,7 +599,8 @@ async function main() {
 
   await browser.close();
   const failed = results.filter((r) => !r.ok);
-  console.log(`\n${results.length - failed.length} passed, ${failed.length} failed`);
+  const skipped = results.filter((r) => r.skipped);
+  console.log(`\n${results.length - failed.length - skipped.length} passed, ${failed.length} failed${skipped.length ? `, ${skipped.length} skipped` : ''}`);
   return failed.length ? 1 : 0;
 }
 
