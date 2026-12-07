@@ -13,8 +13,8 @@ Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2
 | Lead delivery | Built to send every inquiry through Formspree, which emails the form straight to the inbox set on it (**sales@m7tax.com**). **Not sending yet:** it needs a Formspree form and that form's id (see "Settings still needed"). Until then the form tells visitors to call |
 | Staging deployment | **Live at https://m7-sales-page.vercel.app/** on Pixel8's Vercel account. Every push to the branch redeploys it. No settings are configured there yet, so the form points visitors to the phone number |
 | Figma file | Built: desktop 1440 and mobile 390. **Sections 05, 06 and 07 are behind the build**: they still show the old report graphic, the three case-study cards and four reviews. See "Figma file" |
-| Client videos | **In place.** Four 30-second videos supplied by Pixel8 on 7 December (Etlas Freight, GoTech, Lotus Logistics Inc., Ivan Monrreal), in a carousel with thumbnails and captions. Shown on staging; **left out of a production build until M7 and each client sign off** |
-| Client reviews | Two written reviews (David Vargas, Achilles) with star ratings. **Awaiting M7 sign-off**; left out of a production build until approved |
+| Client videos | **In place.** Four 30-second videos supplied by Pixel8 on 7 December (Etlas Freight, GoTech, Lotus Logistics Inc., Ivan Monrreal), in a carousel with thumbnails and captions. **Approved for the live site**: Pixel8 confirmed on 7 December that M7 and each client have signed off the names, result lines and being featured |
+| Client reviews | Two written reviews (David Vargas, Achilles) with star ratings. **Approved for the live site** (confirmed by Pixel8 on 7 December) |
 | VSL | **In place.** M7's 59-second video, supplied 7 December, with its captions burned into the picture. The thumbnail is a frame from the video |
 | AI-generated presenters | The four client videos will use AI-generated models, not the clients themselves. One line in the small print at the bottom of the section covers all four: "All videos are based on real case studies and presented by AI-generated models." See "Design decisions to review" |
 
@@ -82,17 +82,26 @@ Things a designer should know:
 | --- | --- | --- |
 | Confirmation that the supplied video is the final cut for this campaign | Section 3 | The supplied cut is live on staging |
 | Optional: a written transcript of the video | Section 3 | Not included. The burned-in captions cover viewers who cannot hear the audio; a transcript would also serve screen-reader users |
-| Sign-off on the four client videos as supplied, including the two in which the AI presenter introduces themselves by the client's name and the use of the Etlas Freight logo | Section 6 | Shown on staging; left out of production |
-| A proofread of the captions by someone watching each video | Section 6 | Machine-transcribed captions with names corrected by hand |
-| Each of the four clients' agreement to be named and to have their story presented by an AI-generated model; sign-off on the one-line result under each video and on the $697,569 figure | Section 6 | Shown on staging only |
-| Confirmation of the business name spelling "GoTech" | Section 6 | As read from M7's page |
-| Sign-off on the two client reviews: names, the summaries, the five-star ratings, any exact excerpts M7 would rather use | Section 7 | Shown on staging as summaries; left out of production |
 | Sign-off on the results note and the AI disclaimer, and on their place at the bottom of the section | Section 6 | "These results come from full M7 engagements, not from the free health check. Every business is different, and results are not guaranteed." then "All videos are based on real case studies and presented by AI-generated models." |
-| Confirmation that the health check ends with something written for the client (a summary or action plan) | Report illustration in section 5 | Shown, on Pixel8's direction of 7 December that no real sample report will be supplied. Set `benefits.sampleReport.status` to `'off'` if M7 would rather not picture a report |
-| Offer scope and sign-off on draft supporting copy | Sections 5, 8, thank-you page | Draft copy in place |
-| Confirmation of phone number and staffed hours | Every call link | `(905) 764-5664`, taken from m7group.ca |
 | Response-time commitment, if any | Thank-you page | No timeframe is promised |
-| Confirmation that the privacy policy covers this form and ad tracking | Form note, cookie notice | Links to m7group.ca/privacy-policy/ |
+
+## Confirmed by Pixel8 on 7 December 2026
+
+Pixel8's design director went through the open items one at a time and confirmed the following. Where M7 or a client had to agree, the confirmation is that they have.
+
+| Item | Answer |
+| --- | --- |
+| Four client videos and two client reviews: names, result lines, the $697,569 figure and each client's permission | Approved. All six are set to `'approved'` and are part of the live build |
+| The two videos in which the AI presenter introduces themselves by the client's name (Etlas Freight, GoTech), and the Etlas Freight logo in one | Keep as they are |
+| Machine-made captions on the four client videos | Leave as they are; no proofread planned |
+| Phone number (905) 764-5664 | Correct, and staffed while the ads run |
+| The offer: free, "No cost. No obligation." | Accurate as written |
+| Supporting copy written for this build (benefit descriptions, closing paragraph, thank-you page steps) | Approved as written |
+| Report illustration | Keep. The health check does end with something written for the client |
+| Cookie notice | Stays opt-in: nothing loads until the visitor accepts |
+| Privacy policy at m7group.ca/privacy-policy/ | Covers this form and the ad tracking |
+| Live address | The page launches on https://m7-sales-page.vercel.app/, not on a custom domain |
+| Meta Pixel ID; GA4 or Tag Manager ID | **Not available yet.** No tracking runs until they are supplied |
 
 ## Settings still needed
 
@@ -177,21 +186,21 @@ Run `npm run check:launch` first; it reports the configuration items automatical
 - [x] Official VSL and thumbnail in place; `vsl.status` is `'approved'` (7 December)
 - [ ] M7 confirms the supplied video is the final cut
 - [x] Report illustration redrawn and kept (7 December)
-- [ ] M7 is happy for the health check to be pictured as ending with something written
+- [x] M7 is happy for the health check to be pictured as ending with something written (confirmed 7 December)
 - [x] Four client videos, thumbnails and captions added (7 December)
-- [ ] Captions proofread by someone watching each video
-- [ ] Each client video set to `'approved'` once M7 and the client have agreed, or left out
-- [ ] Each client has agreed to an AI-generated model presenting their story; the disclaimer line is on the page, in the small print at the bottom of the client section
-- [ ] Client reviews and star ratings confirmed by M7 and set to `'approved'`, or left out; results note wording confirmed
-- [ ] All draft copy signed off by M7; offer scope and "No cost. No obligation." confirmed
-- [ ] Phone number confirmed and staffed during ad hours
-- [ ] `PUBLIC_SITE_ENV=production` and `PUBLIC_SITE_URL` set; site rebuilt
+- [x] Captions: left as transcribed, with names corrected (Pixel8's decision, 7 December)
+- [x] Each client video set to `'approved'`; M7 and the clients have agreed (confirmed 7 December)
+- [x] Each client has agreed to an AI-generated model presenting their story (confirmed 7 December); the disclaimer line is on the page, in the small print at the bottom of the client section
+- [x] Client reviews and star ratings confirmed and set to `'approved'` (7 December)
+- [x] All draft copy signed off; offer scope and "No cost. No obligation." confirmed (7 December)
+- [x] Phone number confirmed and staffed during ad hours (7 December)
+- [ ] `PUBLIC_SITE_ENV=production` and `PUBLIC_SITE_URL=https://m7-sales-page.vercel.app` set; site rebuilt
 - [ ] Formspree form created and its id set; the form emails sales@m7tax.com, CAPTCHA off, restricted to the live domain, plan limit enough for the campaign; a test lead received at sales@m7tax.com, not in spam, and Reply goes to the lead
 - [ ] Meta Pixel ID and Conversions API token set; test `Lead` seen in Events Manager from browser and server, de-duplicated
 - [ ] `META_TEST_EVENT_CODE` removed
 - [ ] GTM or GA4 configured; events visible; `generate_lead` marked as a key event
-- [ ] Consent mode confirmed; privacy policy covers the form and tracking
+- [x] Consent mode confirmed as opt-in; privacy policy covers the form and tracking (7 December)
 - [ ] Page checked on a real iPhone and a real Android phone: video, captions, form, action bar, call links
 - [ ] PageSpeed Insights run on the live URL
 - [ ] Ad destination URLs carry UTM parameters; a test click shows them on the resulting lead
-- [ ] Custom domain and HTTPS in place
+- [x] Live address decided: the Vercel link, which already has HTTPS. No custom domain (7 December)

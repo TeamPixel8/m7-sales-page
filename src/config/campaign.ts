@@ -171,9 +171,10 @@ export const benefits = {
  * src/assets/media/, import the thumbnail at the top of this file, then set
  * `video.src`, `video.captions`, `poster` and `durationLabel`.
  *
- * They are 'unconfirmed': shown on staging, left out of a production build.
- * Switch each to 'approved' once M7 has confirmed the name, business and
- * result, and the client has agreed to be featured this way.
+ * All four are 'approved': Pixel8 confirmed on 7 December 2026 that M7 and each
+ * client have signed off the name, business, result and being featured this way.
+ * Add a new one as 'unconfirmed' (shown on staging, left out of a production
+ * build) and switch it to 'approved' once the same has been confirmed for it.
  */
 const clip = (file: string): VideoSource => ({
   provider: 'file',
@@ -198,7 +199,7 @@ export const clientVideos = {
   placeholderNote: 'Placeholder. AI video pending.',
   items: [
     {
-      status: 'unconfirmed',
+      status: 'approved',
       id: 'client-video-etlas',
       name: 'Buerhan Maierdan',
       detail: 'Etlas Freight',
@@ -210,7 +211,7 @@ export const clientVideos = {
       video: clip('client-etlas-freight'),
     },
     {
-      status: 'unconfirmed',
+      status: 'approved',
       id: 'client-video-gotech',
       name: 'Bruno da Silva',
       // M7's site sets this in capitals ("GOTECH"). Confirm how the business writes its name.
@@ -223,7 +224,7 @@ export const clientVideos = {
       video: clip('client-gotech'),
     },
     {
-      status: 'unconfirmed',
+      status: 'approved',
       id: 'client-video-lotus',
       name: 'Anastasiia Karasevych',
       detail: 'Lotus Logistics Inc.',
@@ -235,7 +236,7 @@ export const clientVideos = {
       video: clip('client-lotus-logistics'),
     },
     {
-      status: 'unconfirmed',
+      status: 'approved',
       id: 'client-video-monrreal',
       name: 'Ivan Monrreal',
       detail: 'Restaurant operations',
@@ -274,14 +275,14 @@ export const testimonials = {
   heading: 'Hear it from M7 clients',
   reviews: [
     {
-      status: 'unconfirmed' as ContentStatus,
+      status: 'approved' as ContentStatus,
       name: 'David Vargas',
       detail: 'TerraVax',
       rating: 5,
       summary: 'Highlighted the team’s ability to unify scheduling, employee tracking and accounting.',
     },
     {
-      status: 'unconfirmed' as ContentStatus,
+      status: 'approved' as ContentStatus,
       name: 'Achilles',
       detail: 'Retail / multi-entity operations',
       rating: 5,
