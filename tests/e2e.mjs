@@ -121,7 +121,6 @@ async function startSite(port, extraEnv) {
 const deliveryEnv = {
   RESEND_API_KEY: 're_test_key',
   RESEND_API_URL: `http://127.0.0.1:${MOCK_PORT}/resend/emails`,
-  LEAD_NOTIFY_TO: 'm7-leads@example.com, pixel8-leads@example.com',
   LEAD_NOTIFY_FROM: 'M7 Leads <leads@example.com>',
   LEAD_WEBHOOK_URL: `http://127.0.0.1:${MOCK_PORT}/hook`,
   LEAD_WEBHOOK_SECRET: WEBHOOK_SECRET,
@@ -218,7 +217,8 @@ async function main() {
   await new Promise((r) => mockServer.listen(MOCK_PORT, '127.0.0.1', r));
   const main = await startSite(4391, deliveryEnv);
   const bare = await startSite(4392, {});
-  const abuse = await startSite(4393, deliveryEnv);
+  // LEAD_NOTIFY_TO is left unset on the main site, so inquiries go to the default inbox.
+  const abuse = await startSite(4393, { ...deliveryEnv, LEAD_NOTIFY_TO: 'first@example.com, second@example.com' });
   browser = await chromium.launch();
 
   console.log('\nPage');
@@ -283,24 +283,64 @@ async function main() {
     await mobile.context.close();
   });
 
-  await test('case studies and client reviews show the supplied content, with the results note and no quotation marks', async () => {
+  await test('client videos sit in a carousel with the results note and the AI-model disclosure', async () => {
     const { context, page } = await open(main.base);
     const proof = page.locator('section.proof');
-    const cards = proof.locator('.industry');
-    equal(await cards.count(), 3, 'industry cards');
-    const first = (await cards.first().innerText()).replace(/\s+/g, ' ');
-    assert(first.includes('Trucking & Logistics') && first.includes('Etlas Freight'), 'the first card is the Etlas Freight case study');
-    assert(first.includes('$697,569') && first.includes('recovered in sales tax'), 'the published figure and what it measures');
-    equal(await proof.locator('.industry__outcome strong').count(), 1, 'only the one published figure is shown as a figure');
-    const note = await proof.locator('.proof__note').first().innerText();
-    assert(/not from the free health check/.test(note) && /not guaranteed/.test(note), 'results note sits under the case studies');
+    const items = proof.locator('.reel__item');
+    equal(await items.count(), 4, 'client videos');
+    equal(await items.locator('[data-kind="testimonial"]').count(), 4, 'each one is a video player');
+    const first = (await items.first().innerText()).replace(/\s+/g, ' ');
+    assert(first.includes('Buerhan Maierdan') && first.includes('Etlas Freight'), 'the first video is the Etlas Freight case study');
+    assert(first.includes('$697,569 recovered in sales tax'), 'the published figure and what it measures');
+    equal(((await proof.locator('.reel').innerText()).match(/\$[\d,]+/g) || []).join(), '$697,569', 'only the one published figure is shown');
+    for (const name of ['Bruno da Silva', 'Anastasiia Karasevych', 'Ivan Monrreal']) assert((await proof.locator('.reel').innerText()).includes(name), `${name} has a video`);
+    equal(await items.filter({ hasText: 'Presented by an AI-generated model' }).count(), 4, 'every video says its presenter is an AI-generated model');
+    const notes = await proof.locator('.proof__notes .proof__note').allInnerTexts();
+    assert(/not from the free health check/.test(notes[0]) && /not guaranteed/.test(notes[0]), 'results note sits under the videos');
+    equal(notes[1], 'Based on a real case study. AI-generated model.', 'AI disclaimer follows the results note');
+
+    // Arrows: only the one with somewhere to go is offered.
+    const track = proof.locator('[data-reel-track]');
+    const prev = proof.locator('[data-reel-prev]');
+    const next = proof.locator('[data-reel-next]');
+    const left = () => track.evaluate((t) => Math.round(t.scrollLeft));
+    equal(await left(), 0, 'carousel starts at the first video');
+    assert((await next.isVisible()) && !(await prev.isVisible()), 'only "next" shows at the start');
+    await next.click();
+    await page.waitForFunction(() => document.querySelector('[data-reel-track]').scrollLeft > 300);
+    await prev.waitFor({ state: 'visible' });
+    for (let i = 0; i < 4 && (await next.isVisible()); i++) {
+      await next.click();
+      await page.waitForTimeout(900);
+    }
+    assert((await prev.isVisible()) && !(await next.isVisible()), 'only "previous" shows at the end');
+    assert(await items.last().evaluate((el) => el.getBoundingClientRect().right <= window.innerWidth), 'the last video is fully in view at the end');
+    equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'the carousel does not widen the page');
+    await context.close();
+
+    // On a phone the row is swiped; the arrows stay out of the way.
+    const mobile = await open(main.base, '/', { viewport: { width: 390, height: 844 } });
+    const row = mobile.page.locator('[data-reel-track]');
+    await row.scrollIntoViewIfNeeded();
+    equal(await mobile.page.locator('[data-reel-next]').isVisible(), false, 'no arrows at 390');
+    assert(await row.evaluate((t) => t.scrollWidth > t.clientWidth), 'the row scrolls sideways at 390');
+    assert(await mobile.page.locator('.reel__item').nth(1).evaluate((el) => el.getBoundingClientRect().left < window.innerWidth), 'the next video peeks in at 390');
+    equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'horizontal overflow at 390');
+    await mobile.context.close();
+  });
+
+  await test('client reviews show a star rating, are not presented as quotations and link to their source', async () => {
+    const { context, page } = await open(main.base);
+    const proof = page.locator('section.proof');
     const reviews = proof.locator('.review');
-    equal(await reviews.count(), 4, 'client reviews');
+    equal(await reviews.count(), 2, 'client reviews');
+    equal(await reviews.locator('[role="img"][aria-label="5 out of 5 stars"]').count(), 2, 'each review carries its star rating');
+    equal(await reviews.first().locator('.stars__star').count(), 5, 'five stars drawn');
     const reviewText = await proof.locator('.reviews').innerText();
+    assert(reviewText.includes('David Vargas') && reviewText.includes('Achilles'), 'the two clients without a video');
     assert(!/["“”]/.test(reviewText), 'review summaries are not presented as quotations');
-    const source = proof.locator('.proof__note a');
+    const source = proof.locator('.voices .proof__note a');
     equal(await source.getAttribute('href'), 'https://m7group.ca/odoo-accounting-case-studies/', 'reviews link to where M7 publishes them');
-    assert(!(await proof.innerText()).includes('Placeholder'), 'no placeholder marker is left in the section');
     await context.close();
   });
 
@@ -345,7 +385,7 @@ async function main() {
     const clip = page.locator('[data-kind="testimonial"]').first();
     if ((await clip.count()) === 0) {
       await context.close();
-      skip('No client video is switched on in src/config/campaign.ts (testimonials.videos).');
+      skip('No client video is switched on in src/config/campaign.ts (clientVideos).');
     }
     await clip.scrollIntoViewIfNeeded();
     await clip.locator('.video__facade').click();
@@ -412,7 +452,7 @@ async function main() {
 
     equal(mock.emails.length, 1, 'notification emails sent');
     const email = mock.emails[0];
-    equal(email.body.to.join(','), 'm7-leads@example.com,pixel8-leads@example.com', 'email recipients (M7 and Pixel8)');
+    equal(email.body.to.join(','), 'sales@m7tax.com', 'inquiries go to the M7 sales inbox');
     equal(email.body.reply_to, LEAD_A.email, 'reply-to is the lead');
     assert(email.headers.authorization === 'Bearer re_test_key', 'email API key sent from the server');
     assert(/^lead-[0-9a-f-]{36}$/.test(email.headers['idempotency-key']), 'idempotency key');
@@ -543,6 +583,7 @@ async function main() {
     await page.waitForURL('**/thank-you/');
     await page.waitForFunction(() => (window.__m7Events || []).some((e) => e.event === 'generate_lead'));
     equal(mock.emails.length, emailsBefore + 1, 'one email after recovery');
+    equal(mock.emails.at(-1).body.to.join(','), 'first@example.com,second@example.com', 'LEAD_NOTIFY_TO replaces the default inbox');
     await context.close();
   });
 

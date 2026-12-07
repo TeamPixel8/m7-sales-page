@@ -42,7 +42,7 @@ npm i --no-save playwright && npx playwright install chromium
 
 ## Change the content
 
-Everything a campaign manager would change lives in **`src/config/campaign.ts`**: copy, phone number, policy links, the video, the case studies, client reviews and videos, and form labels. No layout file needs touching.
+Everything a campaign manager would change lives in **`src/config/campaign.ts`**: copy, phone number, policy links, the video, the client videos and reviews, and form labels. No layout file needs touching.
 
 Each unfinished item carries a `status`:
 
@@ -53,9 +53,9 @@ Each unfinished item carries a `status`:
 | `'approved'` | Shown | Shown |
 | `'off'` | Hidden | Hidden |
 
-`'unconfirmed'` is for real content that M7 has not yet signed off for this page, such as a case study taken from m7group.ca whose client has not confirmed they are happy to be featured here.
+`'unconfirmed'` is for real content that M7 has not yet signed off for this page, such as a review taken from m7group.ca whose client has not confirmed they are happy to be featured here.
 
-So a production build can never ship a placeholder video, an unconfirmed sample report, or a client result nobody has signed off. If no case study is approved, production swaps the heading "Real businesses. Real results." and its intro for `industries.fallbackHeading` and `industries.fallbackIntro`.
+So a production build can never ship a placeholder video, an unconfirmed sample report, or a client result nobody has signed off. If no client video and no review is approved, production leaves out the whole "Real businesses. Real results." section.
 
 ### Replace the VSL
 
@@ -69,22 +69,35 @@ M7's video is in place (`public/media/m7-health-check-1080p.mp4`, thumbnail `src
 
 The video never autoplays. Nothing from it is requested until the visitor presses play.
 
-### Case studies, client reviews and client videos
+### Client videos and client reviews
+
+The section is a row of horizontal (16:9) videos that scrolls sideways, with the written reviews of the other clients underneath.
 
 ```ts
-// industries.items[n].caseStudy — `figure` only when M7 has published one
-caseStudy: { status: 'approved', client: 'Etlas Freight', figure: '$697,569', outcome: 'recovered in sales tax', body: 'What M7 did, in a sentence or two.' },
+// clientVideos.items[n] — one video per client
+{
+  status: 'approved',
+  id: 'client-video-etlas',
+  name: 'Buerhan Maierdan',                     // the real client the video is based on
+  detail: 'Etlas Freight',                      // their business
+  result: '$697,569 recovered in sales tax',    // only what M7 or the client has published
+  aiModel: true,                                // the person on screen is an AI-generated model
+  durationLabel: '0:45',
+  poster: importedThumbnail,                    // 16:9 image in src/assets/media/
+  video: { provider: 'file', src: '/media/etlas-freight.mp4' },
+},
 
 // testimonials.reviews[n] — a summary of what the client said, shown without quotation marks
-{ status: 'approved', name: 'Client name', detail: 'Business or industry', summary: 'What they said, summarised.' },
-
-// testimonials.videos[n] — shown above the written reviews
-status: 'approved', name: 'Client name', detail: 'Business, industry', poster: importedImage, video: { provider: 'vimeo', src: 'VIDEO_ID' },
+{ status: 'approved', name: 'Client name', detail: 'Business or industry', rating: 5, summary: 'What they said, summarised.' },
 ```
 
-The current case studies and reviews come from [M7's published case studies](https://m7group.ca/odoo-accounting-case-studies/) and are marked `'unconfirmed'`. Switch each to `'approved'` once M7 has confirmed the client name, the wording and permission to feature the client. Use a client's exact words only once M7 has confirmed the excerpt.
+To put a finished video in: add the MP4 to `public/media/` and a 16:9 thumbnail to `src/assets/media/`, set `video.src`, `poster` and `durationLabel`, and change `status` from `'placeholder'` to `'unconfirmed'` (staging only) or `'approved'`. If the captions are part of the picture, add `openCaptions: true` to `video`; otherwise list a `.vtt` file under `video.captions`.
 
-`industries.note` is the line under the case studies that says the results are not from the free health check and are not guaranteed. Keep it whenever a result is shown.
+**AI-generated presenters.** While `aiModel` is `true` the video carries the label "Presented by an AI-generated model" (`clientVideos.aiLabel`) and the line "Based on a real case study. AI-generated model." (`clientVideos.aiNote`) appears under the row. Set `aiModel: false` only for a video in which the client appears in person. Do not remove the label or the line while a model stands in for a client.
+
+`clientVideos.note` is the line under the videos that says the results are not from the free health check and are not guaranteed. Keep it whenever a result is shown.
+
+The names, results and reviews come from [M7's published case studies](https://m7group.ca/odoo-accounting-case-studies/). Switch each to `'approved'` once M7 has confirmed the client name, the wording and permission to feature the client. `rating` is the star rating the client gave; use a client's exact words only once M7 has confirmed the excerpt.
 
 Only add figures and people M7 has verified and has permission to publish.
 
@@ -99,14 +112,14 @@ All settings are environment variables; see [`.env.example`](.env.example) for t
 - `PUBLIC_*` values are compiled into the page at **build** time and are public by nature (tag IDs, site mode). Changing one needs a rebuild.
 - Everything else (API keys, tokens, recipients) is read on the **server** at request time by `src/lib/server/env.ts` and never reaches the browser.
 
-Minimum for a working form: `RESEND_API_KEY`, `LEAD_NOTIFY_TO`, `LEAD_NOTIFY_FROM` (or `LEAD_WEBHOOK_URL`). With none of them set the form does not pretend to work: it tells the visitor it is not accepting requests yet and shows the phone number.
+Minimum for a working form: `RESEND_API_KEY` and `LEAD_NOTIFY_FROM` (or `LEAD_WEBHOOK_URL`). Every inquiry is then emailed to **sales@m7tax.com**; to send it somewhere else, or to add a copy, list the addresses in `LEAD_NOTIFY_TO`. With none of them set the form does not pretend to work: it tells the visitor it is not accepting requests yet and shows the phone number.
 
 ## How a lead is handled
 
 1. The browser validates the four fields with the same rules the server uses (`src/lib/validation.ts`).
 2. `POST /api/lead` (`src/pages/api/lead.ts`) checks the request origin, body size, honeypot field, time-to-submit, a per-address rate limit (5 in 10 minutes), the fields again, and Turnstile if configured.
 3. A repeat of the same submission or the same email and phone within 10 minutes is recognised and not delivered twice.
-4. The lead goes to every configured channel (`src/lib/server/sinks.ts`): email through Resend to M7 and Pixel8, and/or a signed webhook.
+4. The lead goes to every configured channel (`src/lib/server/sinks.ts`): email through Resend to sales@m7tax.com (or the addresses in `LEAD_NOTIFY_TO`), and/or a signed webhook.
 5. Only when at least one channel confirms receipt does the endpoint answer `ok`. Otherwise the visitor sees an error with the phone number, and nothing is recorded as a conversion.
 6. On `ok` the browser goes to `/thank-you/`, which fires the lead conversion once. A reload or a direct visit fires nothing.
 7. If the visitor accepted cookies, the server also sends the `Lead` event to the Meta Conversions API with the same event ID as the browser event, so Meta counts it once.
@@ -143,7 +156,7 @@ Both pages send `noindex, nofollow` unless `PUBLIC_ALLOW_INDEXING=true` in produ
 
 ```
 src/
-  config/campaign.ts     all copy, contact details, media and case studies
+  config/campaign.ts     all copy, contact details, media, client videos and reviews
   config/site.ts         public build-time settings; staging/production switch
   styles/global.css      design tokens, base styles, buttons
   layouts/Base.astro     document head, header, footer, consent notice
@@ -154,7 +167,7 @@ src/
   pages/api/lead.ts      the lead endpoint
   lib/validation.ts      field rules shared by browser and server
   lib/server/            delivery channels, Conversions API, abuse guards, secrets
-  scripts/               browser code: consent, tracking, attribution, video, form
+  scripts/               browser code: consent, tracking, attribution, video, carousel, form
 scripts/prelaunch-check.mjs
 tests/e2e.mjs
 ```

@@ -58,36 +58,30 @@ const statuses = (text) => [...text.matchAll(/status:\s*'(\w+)'/g)].map((m) => m
 const count = (list, value) => list.filter((s) => s === value).length;
 const SIGN_OFF = "left out of a production build until M7 confirms the client name, the wording and permission to feature them, and the status is set to 'approved'";
 
-const industries = block('industries');
-const cards = (industries.match(/caseStudy:\s*(null|\{)/g) || []).length;
-const studies = statuses(industries);
-const fallback = (industries.match(/fallbackHeading:\s*\[([^\]]+)\]/)?.[1] || '').replace(/'/g, '').replace(/,\s*/g, ' ');
-const pendingStudies = count(studies, 'unconfirmed');
-const noStudy = cards - count(studies, 'approved') - pendingStudies;
-const fallbackNote = count(studies, 'approved') === 0 ? ` With none approved, the production heading falls back to "${fallback}" and no results are shown.` : '';
-check(pendingStudies === 0, warnings, `${pendingStudies} of ${cards} case studies are 'unconfirmed'. They are ${SIGN_OFF}.${fallbackNote}`);
-check(noStudy === 0, warnings, `${noStudy} of ${cards} industries have no case study.${pendingStudies === 0 ? fallbackNote : ''}`);
-if (count(studies, 'approved') === cards) passed.push('Every industry has an approved case study');
+const videoBlock = block('clientVideos');
+const clips = statuses(videoBlock);
+const aiClips = (videoBlock.match(/aiModel:\s*true/g) || []).length;
+check(count(clips, 'placeholder') === 0, warnings, `${count(clips, 'placeholder')} of ${clips.length} client videos are placeholders. They are removed from a production build until the finished video and thumbnail are added.`);
+check(count(clips, 'unconfirmed') === 0, warnings, `${count(clips, 'unconfirmed')} of ${clips.length} client videos are 'unconfirmed'. They are ${SIGN_OFF}.`);
+if (count(clips, 'placeholder') + count(clips, 'unconfirmed') === 0) passed.push(`Client videos decided (${count(clips, 'approved')} approved, ${count(clips, 'off')} off)`);
+check(!videoBlock.includes('placeholder-video.mp4') || count(clips, 'approved') === 0, blockers, 'A client video is approved but still points at the placeholder file.');
 
-const testimonials = block('testimonials');
-const videosAt = testimonials.indexOf('videos:');
-const reviews = statuses(testimonials.slice(0, videosAt));
-const clips = statuses(testimonials.slice(videosAt));
+const reviews = statuses(block('testimonials'));
 check(count(reviews, 'unconfirmed') === 0, warnings, `${count(reviews, 'unconfirmed')} of ${reviews.length} client reviews are 'unconfirmed'. They are ${SIGN_OFF}.`, `Client reviews decided (${count(reviews, 'approved')} approved)`);
-check(count(clips, 'placeholder') === 0, warnings, `${count(clips, 'placeholder')} of ${clips.length} client videos are placeholders. They are removed from a production build until approved videos, names and written permission are in place.`, `Client videos decided (${count(clips, 'approved')} approved, ${count(clips, 'off')} off)`);
+if (count(clips, 'approved') + count(reviews, 'approved') === 0) warnings.push('No client video or review is approved, so a production build leaves out the whole "Real businesses. Real results." section.');
 
 // --- Site -----------------------------------------------------------------------
 check(settings.PUBLIC_SITE_ENV === 'production', blockers, 'PUBLIC_SITE_ENV is not "production". Placeholder markers are still shown.', 'Production mode');
 check(/^https:\/\//.test(settings.PUBLIC_SITE_URL || ''), blockers, 'PUBLIC_SITE_URL is not set to the live https address.', 'Site URL set');
 
 // --- Lead delivery ----------------------------------------------------------------
-const email = has('RESEND_API_KEY') && has('LEAD_NOTIFY_TO') && has('LEAD_NOTIFY_FROM');
+const email = has('RESEND_API_KEY') && has('LEAD_NOTIFY_FROM');
 const webhook = has('LEAD_WEBHOOK_URL');
-check(email || webhook, blockers, 'No lead delivery is configured. Set RESEND_API_KEY + LEAD_NOTIFY_TO + LEAD_NOTIFY_FROM, or LEAD_WEBHOOK_URL. Until then the form tells visitors to call instead.', `Lead delivery configured (${[email && 'email', webhook && 'webhook'].filter(Boolean).join(' + ')})`);
-if (has('RESEND_API_KEY') && !email) blockers.push('RESEND_API_KEY is set but LEAD_NOTIFY_TO or LEAD_NOTIFY_FROM is missing, so no email will be sent.');
+check(email || webhook, blockers, 'No lead delivery is configured. Set RESEND_API_KEY + LEAD_NOTIFY_FROM (inquiries then go to sales@m7tax.com), or LEAD_WEBHOOK_URL. Until then the form tells visitors to call instead.', `Lead delivery configured (${[email && 'email', webhook && 'webhook'].filter(Boolean).join(' + ')})`);
+if (has('RESEND_API_KEY') && !email) blockers.push('RESEND_API_KEY is set but LEAD_NOTIFY_FROM is missing, so no email will be sent.');
 if (email) {
-  const recipients = settings.LEAD_NOTIFY_TO.split(',').map((v) => v.trim()).filter(Boolean);
-  check(recipients.length >= 2, warnings, 'LEAD_NOTIFY_TO has one recipient. The brief calls for notifications to both M7 and Pixel8.', `${recipients.length} notification recipients`);
+  const recipients = (settings.LEAD_NOTIFY_TO || '').split(',').map((v) => v.trim()).filter(Boolean);
+  passed.push(recipients.length ? `Inquiries go to ${recipients.join(', ')} (LEAD_NOTIFY_TO)` : 'Inquiries go to sales@m7tax.com');
 }
 check(email || !webhook || has('LEAD_WEBHOOK_SECRET'), warnings, 'LEAD_WEBHOOK_SECRET is not set, so the receiving system cannot verify that a lead came from this site.');
 if (has('LEAD_FILE_STORE') && !email && !webhook) blockers.push('LEAD_FILE_STORE is the only delivery channel. It does not persist on Vercel or Netlify.');
@@ -107,11 +101,14 @@ confirm.push(
   'Offer scope: what the free health check includes, who delivers it, and that "No cost. No obligation." is accurate.',
   'Supporting copy written for this build (benefit descriptions, closing paragraph, thank-you page steps) is approved by M7.',
   'Response time: the thank-you page promises contact but no timeframe. Add one only if M7 commits to it.',
-  'Every case study, client review and client video has the client\'s permission on file, and names and figures match what M7 publishes.',
-  'The results note under the case studies ("not from the free health check… not guaranteed") is worded the way M7 wants it.',
+  'Every client video and client review has the client\'s permission on file, and names and figures match what M7 publishes.',
+  `${aiClips} client video(s) use an AI-generated model in place of the client. Each of those clients has agreed to their name and story being presented that way, and the script says nothing the client or M7 has not published.`,
+  'The "Presented by an AI-generated model" label and the line "Based on a real case study. AI-generated model." are both still on the page, and the disclosure also meets the ad platforms\' rules for AI-generated people.',
+  'The one-line result under each client video is approved by M7 and that client.',
+  'The results note under the client videos ("not from the free health check… not guaranteed") is worded the way M7 wants it.',
   `Consent mode is "${settings.PUBLIC_CONSENT_MODE === 'opt-out' ? 'opt-out' : 'opt-in'}". Confirm this is right for M7's privacy obligations.`,
   'Privacy policy at m7group.ca/privacy-policy/ covers this form, the Meta Pixel and analytics cookies.',
-  'A real test lead has been submitted on the live URL and received by both M7 and Pixel8.',
+  'A real test lead has been submitted on the live URL and has arrived at sales@m7tax.com.',
   'A test Lead event has been seen in Meta Events Manager (browser and server, de-duplicated) and in GA4.',
 );
 

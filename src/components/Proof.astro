@@ -1,133 +1,119 @@
 ---
 /**
- * Section 6 and 7: case studies by industry, then what clients say.
+ * Section 6 and 7: client videos in a carousel, then written client reviews.
  *
- * Results are never invented. A case study or review marked 'unconfirmed' is
- * shown on staging and left out of a production build until it is approved.
- * If no case study is approved, production swaps to the fallback heading and
- * shows the industries on their own.
+ * Nothing here is invented. A video still marked 'placeholder' shows on staging
+ * with a marker and is left out of a production build; a review or video marked
+ * 'unconfirmed' shows on staging and is left out of production until approved.
+ * With nothing to show, the whole section is left out.
+ *
+ * A video whose presenter is an AI-generated model says so beside the video and
+ * again under the carousel.
  */
-import { Picture } from 'astro:assets';
 import VideoPlayer from './VideoPlayer.astro';
-import { industries, testimonials } from '../config/campaign';
+import Icon from './Icon.astro';
+import { clientVideos, testimonials } from '../config/campaign';
 import { isStaging, isVisible } from '../config/site';
 
-const cards = industries.items.map((item) => ({
-  ...item,
-  study: item.caseStudy && isVisible(item.caseStudy.status) ? item.caseStudy : null,
-}));
-const hasStudies = cards.some((card) => card.study);
-const promisesResults = hasStudies || isStaging;
-const heading = promisesResults ? industries.heading : industries.fallbackHeading;
-const intro = promisesResults ? industries.intro : industries.fallbackIntro;
-
-const clips = testimonials.videos.filter((item) => isVisible(item.status));
+const clips = clientVideos.items.filter((item) => isVisible(item.status));
 const reviews = testimonials.reviews.filter((item) => isVisible(item.status));
+const usesAiModel = clips.some((clip) => clip.aiModel);
+const show = clips.length > 0 || reviews.length > 0;
+const STAR = 'M12 2.6l2.84 5.95 6.46.86-4.72 4.53 1.17 6.46L12 17.3l-5.75 3.1 1.17-6.46L2.7 9.41l6.46-.86L12 2.6z';
 ---
 
-<section class="section proof" aria-labelledby="proof-title">
-  <div class="container">
-    <header class="proof__head">
-      <h2 id="proof-title" class="h2">
-        {heading.map((line) => (
-          <>
-            <span class="proof__line">{line}</span>{' '}
-          </>
-        ))}
-      </h2>
-      <p class="proof__intro">{intro}</p>
-    </header>
-
-    <ul class="industries" data-scroller aria-label={hasStudies ? 'M7 client results by industry' : 'Industries M7 works with'}>
-      {cards.map((card) => (
-        <li class="industry">
-          <Picture
-            src={card.image}
-            alt={card.alt}
-            formats={['avif', 'webp']}
-            widths={[360, 540, 800, 1080]}
-            sizes="(min-width: 1320px) 397px, (min-width: 700px) 31vw, 78vw"
-            loading="lazy"
-            decoding="async"
-            class="industry__photo"
-            style={`object-position: ${card.focus}`}
-          />
-          <h3 class="industry__name">{card.name}</h3>
-          {card.study ? (
+{show && (
+  <section class="section proof" aria-labelledby="proof-title">
+    <div class="container">
+      <header class="proof__head">
+        <h2 id="proof-title" class="h2">
+          {clientVideos.heading.map((line) => (
             <>
-              <p class="industry__client">{card.study.client}</p>
-              <div class="industry__result">
-                <p class:list={['industry__outcome', card.study.figure && 'industry__outcome--figure']}>
-                  {card.study.figure && <strong>{card.study.figure}</strong>}
-                  <span>{card.study.outcome}</span>
-                </p>
-                <p class="industry__body">{card.study.body}</p>
-              </div>
+              <span class="proof__line">{line}</span>{' '}
             </>
-          ) : (
-            isStaging && (
-              <p class="industry__pending">
-                <span class="placeholder-tag">{industries.placeholderResult.title}</span>
-                <small>{industries.placeholderResult.body}</small>
-              </p>
-            )
-          )}
-        </li>
-      ))}
-    </ul>
-    {hasStudies && <p class="proof__note">{industries.note}</p>}
+          ))}
+        </h2>
+        <p class="proof__intro">{clientVideos.intro}</p>
+      </header>
+    </div>
 
-    {(clips.length > 0 || reviews.length > 0) && (
-      <div class="voices">
-        <h3 class="voices__title">{testimonials.heading}</h3>
-
-        {clips.length > 0 && (
-          <ul class="clips">
-            {clips.map((clip) => (
-              <li class="clip">
-                <VideoPlayer
-                  id={clip.id}
-                  kind="testimonial"
-                  title={clip.title}
-                  video={clip.video}
-                  poster={clip.poster}
-                  posterAlt={`${clip.name}, ${clip.detail}`}
-                  sizes="(min-width: 1320px) 608px, (min-width: 620px) 47vw, calc(100vw - 40px)"
-                  placeholderNote={isStaging && clip.status === 'placeholder' ? 'Placeholder. Client video pending.' : undefined}
-                  placeholderNoteShort="Placeholder"
-                />
-                <p class="clip__who">
-                  <strong>{clip.name}</strong>
-                  <span>{clip.detail}</span>
+    {clips.length > 0 && (
+      <div class="reel" data-reel>
+        <button class="reel__btn reel__btn--prev" type="button" data-reel-prev aria-controls="client-videos" hidden>
+          <Icon name="arrow" size={20} />
+          <span class="visually-hidden">Previous video</span>
+        </button>
+        <ul class="reel__track" id="client-videos" data-reel-track aria-label="Client videos">
+          {clips.map((clip) => (
+            <li class="reel__item">
+              <VideoPlayer
+                id={clip.id}
+                kind="testimonial"
+                title={`${clip.name}, ${clip.detail}`}
+                video={clip.video}
+                poster={clip.poster}
+                durationLabel={clip.durationLabel}
+                sizes="(min-width: 700px) 608px, calc(100vw - 80px)"
+                placeholderNote={isStaging && clip.status === 'placeholder' ? clientVideos.placeholderNote : undefined}
+                placeholderNoteShort="Placeholder"
+              />
+              <div class="story">
+                <h3 class="story__result">{clip.result}</h3>
+                <p class="story__who">
+                  <strong>{clip.name}</strong>, {clip.detail}
                 </p>
-              </li>
-            ))}
-          </ul>
-        )}
+                {clip.aiModel && <p class="story__ai">{clientVideos.aiLabel}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+        <button class="reel__btn reel__btn--next" type="button" data-reel-next aria-controls="client-videos" hidden>
+          <Icon name="arrow" size={20} />
+          <span class="visually-hidden">Next video</span>
+        </button>
+      </div>
+    )}
 
-        {reviews.length > 0 && (
-          <>
-            <ul class="reviews">
-              {reviews.map((review) => (
-                <li class="review">
-                  <p class="review__who">
+    <div class="container">
+      {clips.length > 0 && (
+        <div class="proof__notes">
+          <p class="proof__note">{clientVideos.note}</p>
+          {usesAiModel && <p class="proof__note" data-ai-note>{clientVideos.aiNote}</p>}
+        </div>
+      )}
+
+      {reviews.length > 0 && (
+        <div class="voices">
+          <h3 class="voices__title">{testimonials.heading}</h3>
+          <ul class="reviews">
+            {reviews.map((review) => (
+              <li class="review">
+                <div class="review__who">
+                  <p>
                     <strong>{review.name}</strong>
                     <span>{review.detail}</span>
                   </p>
-                  <p class="review__summary">{review.summary}</p>
-                </li>
-              ))}
-            </ul>
-            <p class="proof__note">
-              {testimonials.reviewsSource.text}{' '}
-              <a href={testimonials.reviewsSource.href} target="_blank" rel="noopener">{testimonials.reviewsSource.label}</a>.
-            </p>
-          </>
-        )}
-      </div>
-    )}
-  </div>
-</section>
+                  <span class="stars" role="img" aria-label={`${review.rating} out of 5 stars`}>
+                    {[1, 2, 3, 4, 5].map((n) => (
+                      <svg class:list={['stars__star', n > review.rating && 'stars__star--empty']} width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path d={STAR} />
+                      </svg>
+                    ))}
+                  </span>
+                </div>
+                <p class="review__summary">{review.summary}</p>
+              </li>
+            ))}
+          </ul>
+          <p class="proof__note">
+            {testimonials.reviewsSource.text}{' '}
+            <a href={testimonials.reviewsSource.href} target="_blank" rel="noopener">{testimonials.reviewsSource.label}</a>.
+          </p>
+        </div>
+      )}
+    </div>
+  </section>
+)}
 
 <style>
   .proof {
@@ -151,12 +137,24 @@ const reviews = testimonials.reviews.filter((item) => isVisible(item.status));
     letter-spacing: -0.018em;
   }
 
+  .proof__notes {
+    margin-top: clamp(24px, 3vw, 36px);
+  }
+
   .proof__note {
     max-width: 68ch;
     margin-top: clamp(20px, 2.4vw, 28px);
     color: var(--ink-muted);
     font-size: var(--fs-small);
     line-height: 1.5;
+  }
+
+  .proof__notes .proof__note {
+    margin-top: 0;
+  }
+
+  .proof__notes .proof__note + .proof__note {
+    margin-top: 6px;
   }
 
   .proof__note a {
@@ -166,127 +164,121 @@ const reviews = testimonials.reviews.filter((item) => isVisible(item.status));
     text-underline-offset: 3px;
   }
 
-  /* --- Case studies by industry --------------------------------------------- */
-  /* Four shared rows (photo, industry, client, result) so the cards line up
-     with each other whatever the copy length. */
-  .industries {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 78%;
-    grid-template-rows: repeat(4, auto);
-    column-gap: 16px;
-    margin-inline: calc(-1 * var(--gutter));
-    padding-inline: var(--gutter);
+  /* --- Client videos: a row that scrolls sideways ---------------------------- */
+  /* The row runs the full width of the page so the next video shows at the edge.
+     Its padding lines the first video up with the rest of the page. */
+  .reel {
+    --reel-pad: max(var(--gutter), calc((100% - var(--container)) / 2));
+    /* Same sum as the card width below, for placing the arrows on the picture. */
+    --reel-item: min(608px, calc(min(100vw - 2 * var(--gutter), var(--container)) - 40px));
+    position: relative;
+  }
+
+  .reel__track {
+    display: flex;
+    gap: 16px;
+    padding-inline: var(--reel-pad);
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--gutter);
+    scroll-padding-inline: var(--reel-pad);
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
 
-  .industries::-webkit-scrollbar {
+  .reel__track::-webkit-scrollbar {
     display: none;
   }
 
-  .industries:focus-visible {
-    outline-offset: 6px;
-    border-radius: var(--radius-media);
-  }
-
-  .industry {
-    display: grid;
-    grid-row: span 4;
-    grid-template-rows: subgrid;
-    align-content: start;
+  .reel__item {
+    flex: 0 0 min(608px, calc(100% - 40px));
+    min-width: 0;
     scroll-snap-align: start;
   }
 
-  .industry :global(picture) {
-    display: block;
-    aspect-ratio: 4 / 5;
-    overflow: hidden;
-    border-radius: var(--radius-media);
-    background: var(--m7-tint);
+  .reel__btn {
+    position: absolute;
+    top: calc(var(--reel-item) * 9 / 32);
+    z-index: 4;
+    display: none;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 1px solid var(--m7-line);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--m7-navy);
+    box-shadow: 0 8px 24px rgb(12 24 51 / 0.16);
+    cursor: pointer;
+    transform: translateY(-50%);
+    transition:
+      background-color 0.2s var(--ease),
+      border-color 0.2s var(--ease),
+      color 0.2s var(--ease);
   }
 
-  .industry :global(.industry__photo) {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    /* One grade across all three so they read as a set. */
-    filter: saturate(0.82) contrast(1.04);
-    transition: transform 0.7s var(--ease);
+  .reel__btn:hover {
+    border-color: var(--m7-navy);
+    background: var(--m7-navy);
+    color: #fff;
   }
 
-  .industry:hover :global(.industry__photo) {
-    transform: scale(1.03);
+  .reel__btn:focus-visible {
+    border-radius: 50%;
   }
 
-  .industry__name {
-    margin-top: 18px;
-    font-size: var(--fs-h3);
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: -0.024em;
+  .reel__btn--prev {
+    left: calc(var(--reel-pad) - 24px);
   }
 
-  .industry__client,
-  .industry__pending {
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px solid var(--m7-line);
+  .reel__btn--prev :global(svg) {
+    transform: rotate(180deg);
   }
 
-  .industry__client {
-    color: var(--ink-muted);
-    font-size: var(--fs-small);
-    font-weight: 500;
-    line-height: 1.35;
+  .reel__btn--next {
+    right: calc(var(--reel-pad) - 24px);
   }
 
-  .industry__outcome {
-    margin-top: 8px;
+  /* Result first, then whose it is. */
+  .story {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 20px;
+    margin-top: 16px;
+  }
+
+  .story__result {
+    grid-column: 1 / -1;
     color: var(--ink);
     font-size: 1.1875rem;
     font-weight: 600;
     line-height: 1.25;
     letter-spacing: -0.02em;
-    text-wrap: balance;
   }
 
-  .industry__outcome--figure span {
-    font-weight: 500;
-  }
-
-  .industry__outcome strong {
-    display: block;
-    margin-bottom: 6px;
-    font-size: clamp(2.25rem, 1.6rem + 1.9vw, 3rem);
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.04em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .industry__body {
-    margin-top: 10px;
-    color: var(--ink-soft);
-    font-size: var(--fs-small);
-    line-height: 1.5;
-  }
-
-  .industry__pending {
-    display: grid;
-    gap: 6px;
-    justify-items: start;
-  }
-
-  .industry__pending small {
+  .story__who {
+    grid-column: 1 / -1;
+    margin-top: 6px;
     color: var(--ink-muted);
     font-size: var(--fs-small);
+    line-height: 1.4;
   }
 
-  /* --- What clients say ----------------------------------------------------- */
+  .story__who strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .story__ai {
+    grid-column: 1 / -1;
+    margin-top: 4px;
+    color: var(--ink-muted);
+    font-size: var(--fs-fine);
+    line-height: 1.4;
+  }
+
+  /* --- Written reviews ------------------------------------------------------- */
   .voices {
     margin-top: clamp(48px, 7vw, 96px);
   }
@@ -298,42 +290,19 @@ const reviews = testimonials.reviews.filter((item) => isVisible(item.status));
     letter-spacing: -0.024em;
   }
 
-  .clips {
-    display: grid;
-    gap: 28px var(--col-gap);
-    margin-bottom: clamp(32px, 4vw, 48px);
-  }
-
-  .clip__who {
-    display: grid;
-    gap: 2px;
-    margin-top: 14px;
-    line-height: 1.4;
-  }
-
-  .clip__who strong {
-    color: var(--ink);
-    font-weight: 600;
-  }
-
-  .clip__who span {
-    color: var(--ink-muted);
-    font-size: var(--fs-small);
-  }
-
-  /* Written reviews: a ruled list, name on the left, what they said on the right. */
+  /* A ruled list: who on the left, what they said on the right. */
   .reviews {
     border-bottom: 1px solid var(--m7-line);
   }
 
   .review {
     display: grid;
-    gap: 10px;
+    gap: 12px;
     padding-block: 20px;
     border-top: 1px solid var(--m7-line);
   }
 
-  .review__who {
+  .review__who p {
     display: grid;
     gap: 2px;
     line-height: 1.35;
@@ -344,9 +313,29 @@ const reviews = testimonials.reviews.filter((item) => isVisible(item.status));
     font-weight: 600;
   }
 
-  .review__who span {
+  .review__who p span {
     color: var(--ink-muted);
     font-size: var(--fs-small);
+  }
+
+  .stars {
+    display: inline-flex;
+    gap: 3px;
+    margin-top: 10px;
+    /* A shade deeper than the button orange so the stars keep 3:1 against white. */
+    color: var(--orange-pressed);
+  }
+
+  .stars__star {
+    fill: currentColor;
+    stroke: currentColor;
+    stroke-width: 1.4;
+    stroke-linejoin: round;
+  }
+
+  .stars__star--empty {
+    fill: none;
+    color: var(--m7-line);
   }
 
   .review__summary {
@@ -357,28 +346,33 @@ const reviews = testimonials.reviews.filter((item) => isVisible(item.status));
     letter-spacing: -0.018em;
   }
 
-  @media (min-width: 620px) {
-    .clips {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
   @media (min-width: 700px) {
-    .industries {
-      grid-auto-flow: row;
-      grid-auto-columns: auto;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      column-gap: var(--col-gap);
-      margin-inline: 0;
-      padding-inline: 0;
-      overflow: visible;
+    .reel__track {
+      gap: var(--col-gap);
     }
 
-    /* Name and summary sit on the same column lines as the cards above. */
+    .reel__btn:not([hidden]) {
+      display: grid;
+    }
+
+    /* The label sits level with the client's name, at the right-hand edge. */
+    .story__ai {
+      grid-column: 2;
+      grid-row: 2;
+      align-self: baseline;
+      margin-top: 6px;
+      text-align: right;
+    }
+
+    .story__who {
+      grid-column: 1;
+    }
+
+    /* Name and summary sit on the page's column lines. */
     .review {
       grid-template-columns: repeat(12, minmax(0, 1fr));
       column-gap: var(--col-gap);
-      align-items: baseline;
+      align-items: start;
       padding-block: clamp(22px, 2.6vw, 30px);
     }
 

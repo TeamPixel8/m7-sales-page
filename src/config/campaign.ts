@@ -16,9 +16,6 @@
 import type { ImageMetadata } from 'astro';
 
 import vslPoster from '../assets/media/vsl-poster.jpg';
-import trucking from '../assets/industries/trucking.jpg';
-import construction from '../assets/industries/construction.jpg';
-import retail from '../assets/industries/retail.jpg';
 
 export type ContentStatus = 'placeholder' | 'unconfirmed' | 'approved' | 'off';
 
@@ -32,16 +29,25 @@ export interface VideoSource {
   openCaptions?: boolean;
 }
 
-export interface CaseStudy {
+export interface ClientVideo {
   status: ContentStatus;
-  /** Client name, as M7 publishes it. */
-  client: string;
-  /** A figure M7 has published, e.g. "$697,569". Leave out when there is none: never estimate one. */
-  figure?: string;
-  /** With a figure: what it measures. Without one: the outcome in a few words. */
-  outcome: string;
-  /** One or two sentences on what M7 did. */
-  body: string;
+  id: string;
+  /** The real client the video is based on, as M7 publishes the name. */
+  name: string;
+  /** Their business, or the kind of business where M7 does not name it. */
+  detail: string;
+  /** The result in a few words, taken from what M7 or the client has published. Never estimate one. */
+  result: string;
+  /**
+   * True when the person on screen is an AI-generated model and not the client.
+   * The page then says so beside the video and under the carousel.
+   */
+  aiModel: boolean;
+  /** Running time shown beside the play button, e.g. '0:48'. */
+  durationLabel?: string;
+  /** Thumbnail. Leave null for the plain navy slate. */
+  poster: ImageMetadata | null;
+  video: VideoSource;
 }
 
 export const brand = {
@@ -137,147 +143,132 @@ export const benefits = {
 };
 
 /**
- * Case studies and client reviews come from M7's published case studies page,
- * https://m7group.ca/odoo-accounting-case-studies/ (checked 2026-12-07), using
- * the wording in Pixel8's content handoff. Each one stays 'unconfirmed' until M7
- * has confirmed the client name, the result and permission to feature the client
- * on this page. Then switch it to 'approved'.
+ * CLIENT VIDEOS: the carousel under "Real businesses. Real results."
+ *
+ * Four horizontal (16:9) videos, each based on a real client review or case
+ * study that M7 publishes on m7group.ca. The person on screen is an
+ * AI-generated model, not the client, so every one carries `aiModel: true`:
+ * the page labels the video and prints `aiNote` under the carousel.
+ *
+ * To add a finished video: put the MP4 in public/media/ and a 16:9 thumbnail in
+ * src/assets/media/, import the thumbnail at the top of this file, then set
+ * `video.src`, `poster`, `durationLabel` and change `status` from 'placeholder'
+ * to 'unconfirmed' (shown on staging) or 'approved' (shown everywhere).
+ *
+ * Names, businesses and results stay 'unconfirmed' until M7 has confirmed them
+ * and the client has agreed to be featured this way.
  */
-export const industries = {
-  heading: ['Real businesses.', 'Real results.'],
-  intro: 'See how M7 helps businesses uncover financial opportunities, improve their books and take control of their operations.',
-  /**
-   * Used instead of `heading` and `intro` in production when no case study is
-   * approved, so the page never promises outcomes it does not show.
-   */
-  fallbackHeading: ['Built for the way', 'your industry runs.'],
-  fallbackIntro: 'M7 works with owner-operators and growing companies in the industries that keep Canada moving.',
-  /** Shown under the case studies. Keeps the results from reading as typical, guaranteed or part of the free offer. */
-  note: 'These results come from full M7 engagements, not from the free health check. Every business is different, and results are not guaranteed.',
-  items: [
-    {
-      name: 'Trucking & Logistics',
-      image: trucking as ImageMetadata,
-      alt: 'A transport truck on the highway',
-      focus: 'center',
-      caseStudy: {
-        status: 'unconfirmed',
-        client: 'Etlas Freight',
-        figure: '$697,569',
-        outcome: 'recovered in sales tax',
-        body: 'M7 identified overlooked tax credits, helped recover the funds through CRA audit assistance and migrated the cross-border freight business from Sage 50 to Odoo.',
-      } as CaseStudy | null,
-    },
-    {
-      name: 'Construction & Trades',
-      image: construction as ImageMetadata,
-      alt: 'A building under construction',
-      focus: 'center',
-      caseStudy: {
-        status: 'unconfirmed',
-        client: 'TerraVax',
-        outcome: 'Field operations and accounting connected',
-        body: 'M7 helped integrate truck operations, staff timekeeping and financial processes, giving management better oversight.',
-      } as CaseStudy | null,
-    },
-    {
-      name: 'Retail & E-commerce',
-      image: retail as ImageMetadata,
-      alt: 'A shopping street at dusk with lit shop windows',
-      focus: 'center',
-      caseStudy: {
-        status: 'unconfirmed',
-        client: 'GoodMinds and associated businesses',
-        outcome: 'Reliable reporting across multiple companies',
-        body: 'M7 resolved inventory and reconciliation problems and aligned online and in-store sales with accounting.',
-      } as CaseStudy | null,
-    },
-    /*
-     * Also supplied, ready to swap in or add as a fourth card (needs a manufacturing photo):
-     *   name: 'Manufacturing', client: 'Michigan cabinetry company',
-     *   outcome: 'Financial records restored',
-     *   body: 'M7 corrected outstanding receivables and payables, reconciled bank accounts and addressed stock valuation errors.'
-     */
-  ],
-  /** Shown on staging only, for an industry whose case study is still missing. */
-  placeholderResult: {
-    title: 'Verified result pending',
-    body: 'Figure and client details to be supplied by M7.',
-  },
+const placeholderClip: VideoSource = {
+  provider: 'file',
+  src: '/media/placeholder-video.mp4',
+  captions: [{ src: '/media/placeholder-captions.en.vtt', srclang: 'en', label: 'English' }],
 };
 
-export const testimonials = {
-  heading: 'Hear it from M7 clients',
-  /**
-   * Written reviews. Each `summary` is a summary of what the client said, not
-   * their exact words, so the page sets it without quotation marks. Use an exact
-   * excerpt only once M7 has confirmed it with the client.
-   */
-  reviews: [
+export const clientVideos = {
+  heading: ['Real businesses.', 'Real results.'],
+  intro: 'See how M7 helps businesses uncover financial opportunities, improve their books and take control of their operations.',
+  /** Shown under the videos. Keeps the results from reading as typical, guaranteed or part of the free offer. */
+  note: 'These results come from full M7 engagements, not from the free health check. Every business is different, and results are not guaranteed.',
+  /** Shown under the videos whenever one of them uses an AI-generated model. */
+  aiNote: 'Based on a real case study. AI-generated model.',
+  /** Shown beside each such video, so the label stays with the client's name. */
+  aiLabel: 'Presented by an AI-generated model',
+  /** Shown on staging only, over a video that has not been supplied yet. */
+  placeholderNote: 'Placeholder. AI video pending.',
+  items: [
     {
-      status: 'unconfirmed' as ContentStatus,
+      status: 'placeholder',
+      id: 'client-video-etlas',
       name: 'Buerhan Maierdan',
       detail: 'Etlas Freight',
-      summary: 'Praised M7’s cross-border accounting expertise, Odoo migration and assistance recovering nearly $700,000.',
+      // The one figure M7 publishes: m7group.ca/odoo-accounting-case-studies/
+      result: '$697,569 recovered in sales tax',
+      aiModel: true,
+      poster: null,
+      video: placeholderClip,
     },
+    {
+      status: 'placeholder',
+      id: 'client-video-gotech',
+      name: 'Bruno da Silva',
+      // M7's site sets this in capitals ("GOTECH"). Confirm how the business writes its name.
+      detail: 'GoTech',
+      // From his published review: set up correctly from the start; "our company has reached 7 figures".
+      result: 'Set up right from the start, now a seven-figure company',
+      aiModel: true,
+      poster: null,
+      video: placeholderClip,
+    },
+    {
+      status: 'placeholder',
+      id: 'client-video-lotus',
+      name: 'Anastasiia Karasevych',
+      detail: 'Lotus Logistics Inc.',
+      // From the published review: "through several audits" and "maximize my tax rebates".
+      result: 'Through several audits, with tax rebates maximized',
+      aiModel: true,
+      poster: null,
+      video: placeholderClip,
+    },
+    {
+      status: 'placeholder',
+      id: 'client-video-monrreal',
+      name: 'Ivan Monrreal',
+      detail: 'Restaurant operations',
+      // From his published review: organized accounting and "much better visibility into the numbers".
+      result: 'Clearer numbers after moving to Odoo',
+      aiModel: true,
+      poster: null,
+      video: placeholderClip,
+    },
+  ] as ClientVideo[],
+};
+
+/**
+ * WRITTEN REVIEWS: the list under "Hear it from M7 clients". These are the
+ * clients on M7's case studies page who do not have a video above.
+ *
+ * Each `summary` is a summary of what the client said, not their exact words,
+ * so the page sets it without quotation marks. Use an exact excerpt only once
+ * M7 has confirmed it with the client. `rating` is the number of stars; M7's
+ * own site shows its client reviews with five.
+ *
+ * Case study wording for these clients, from Pixel8's content handoff, kept
+ * here in case it is wanted again:
+ *   TerraVax (Construction & Trades): Field operations and accounting connected.
+ *     M7 helped integrate truck operations, staff timekeeping and financial
+ *     processes, giving management better oversight.
+ *   GoodMinds and associated businesses (Retail & E-commerce): Reliable reporting
+ *     across multiple companies. M7 resolved inventory and reconciliation problems
+ *     and aligned online and in-store sales with accounting.
+ *   Michigan cabinetry company (Manufacturing): Financial records restored. M7
+ *     corrected outstanding receivables and payables, reconciled bank accounts
+ *     and addressed stock valuation errors. (No published review, so not listed.)
+ */
+export const testimonials = {
+  heading: 'Hear it from M7 clients',
+  reviews: [
     {
       status: 'unconfirmed' as ContentStatus,
       name: 'David Vargas',
       detail: 'TerraVax',
+      rating: 5,
       summary: 'Highlighted the team’s ability to unify scheduling, employee tracking and accounting.',
-    },
-    {
-      status: 'unconfirmed' as ContentStatus,
-      name: 'Ivan Monrreal',
-      detail: 'Restaurant operations',
-      summary: 'Reported better financial organization and visibility after transitioning to Odoo.',
     },
     {
       status: 'unconfirmed' as ContentStatus,
       name: 'Achilles',
       detail: 'Retail / multi-entity operations',
+      rating: 5,
       summary: 'Praised M7’s bookkeeping cleanup, inventory improvements and combined ERP and accounting expertise.',
     },
   ],
   /** Tells readers the reviews are summaries and where the originals are. */
   reviewsSource: {
-    text: 'Summarised from client reviews published on',
+    text: 'Summarized from client reviews published on',
     label: 'm7group.ca',
     href: 'https://m7group.ca/odoo-accounting-case-studies/',
   },
-  /**
-   * Client videos. Off until M7 supplies real ones: add the video, a poster,
-   * the client's name and business, then set the status to 'approved'.
-   * They appear above the written reviews.
-   */
-  videos: [
-    {
-      status: 'off' as ContentStatus,
-      id: 'testimonial-1',
-      title: 'Client video 1',
-      name: 'Client name',
-      detail: 'Business name, industry',
-      poster: null as ImageMetadata | null,
-      video: {
-        provider: 'file',
-        src: '/media/placeholder-video.mp4',
-        captions: [{ src: '/media/placeholder-captions.en.vtt', srclang: 'en', label: 'English' }],
-      } as VideoSource,
-    },
-    {
-      status: 'off' as ContentStatus,
-      id: 'testimonial-2',
-      title: 'Client video 2',
-      name: 'Client name',
-      detail: 'Business name, industry',
-      poster: null as ImageMetadata | null,
-      video: {
-        provider: 'file',
-        src: '/media/placeholder-video.mp4',
-        captions: [{ src: '/media/placeholder-captions.en.vtt', srclang: 'en', label: 'English' }],
-      } as VideoSource,
-    },
-  ],
 };
 
 export const closing = {

@@ -2,8 +2,9 @@
  * Where a lead goes once it has passed validation. A lead counts as received
  * only when at least one of these confirms it.
  *
- *   email    Resend (https://resend.com). Notifies M7 and Pixel8.
- *            Needs RESEND_API_KEY, LEAD_NOTIFY_TO, LEAD_NOTIFY_FROM.
+ *   email    Resend (https://resend.com). Every inquiry goes to M7's sales
+ *            inbox (DEFAULT_NOTIFY_TO below) unless LEAD_NOTIFY_TO names
+ *            other recipients. Needs RESEND_API_KEY and LEAD_NOTIFY_FROM.
  *   webhook  Any HTTPS endpoint: a CRM, Zapier, Make, a Google Sheet script.
  *            Needs LEAD_WEBHOOK_URL. Signed with LEAD_WEBHOOK_SECRET if set.
  *   file     Appends to a local file. For development and Node hosts with a
@@ -20,6 +21,9 @@ export interface SinkResult {
 }
 
 const TIMEOUT_MS = 8000;
+
+/** Where inquiries go when LEAD_NOTIFY_TO is not set. Server-side only. */
+export const DEFAULT_NOTIFY_TO = ['sales@m7tax.com'];
 
 /** POST with one retry on a network error or 5xx response. */
 async function post(url: string, init: RequestInit): Promise<Response> {
@@ -88,9 +92,10 @@ ${table(source)}
 
 async function sendEmail(lead: Lead): Promise<SinkResult> {
   const key = env('RESEND_API_KEY');
-  const to = envList('LEAD_NOTIFY_TO');
+  const named = envList('LEAD_NOTIFY_TO');
+  const to = named.length ? named : DEFAULT_NOTIFY_TO;
   const from = env('LEAD_NOTIFY_FROM');
-  if (!key || !to.length || !from) return { sink: 'email', status: 'not_configured' };
+  if (!key || !from) return { sink: 'email', status: 'not_configured' };
 
   const { subject, html, text } = buildEmail(lead);
   try {

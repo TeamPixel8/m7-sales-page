@@ -14,22 +14,12 @@
 
 | File | Notes |
 | --- | --- |
-| `public/media/placeholder-video.mp4` | 20-second navy slate. No people, no claims. No longer shown anywhere: it is only the stand-in source for the two client video slots, which are switched off |
+| `public/media/placeholder-video.mp4` | 20-second navy slate. No people, no claims. Plays in the four client video slots on staging until the finished videos are added. Never part of a production build |
 | `public/media/placeholder-captions.en.vtt` | Captions for the slate |
 
 ## Photography
 
-The three industry photographs are from Unsplash, used under the [Unsplash License](https://unsplash.com/license) (free for commercial use, no attribution required, modification allowed). They show places and equipment, not M7's clients or their premises, and are not presented as client work.
-
-| File | Photographer | Source |
-| --- | --- | --- |
-| `src/assets/industries/trucking.jpg` | Vitalii Onyshchuk | https://unsplash.com/photos/qms-kprAgJM |
-| `src/assets/industries/construction.jpg` | Hansjörg Keller | https://unsplash.com/photos/U1bHWKGPXQU |
-| `src/assets/industries/retail.jpg` | Graddes | https://unsplash.com/photos/ViaenFxnsJI |
-
-The retail photograph is cropped to 4:5 and lightly retouched: the few small shop names, a letting board with a phone number and a logo on a flag are softened so that no real business can be read from it. The licence and photographer of this one were read from the photograph's own Unsplash page on 7 December 2026.
-
-If M7 has its own photography of client sites (with permission), it should replace these.
+None. The three Unsplash industry photographs used in earlier versions were removed on 7 December 2026 when the case-study cards became client videos.
 
 ## Typeface
 

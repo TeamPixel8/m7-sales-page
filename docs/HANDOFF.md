@@ -1,6 +1,6 @@
 # Handoff — M7 year-end health check landing page
 
-Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2026: staging link, case studies and client reviews.
+Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2026: staging link, real video, client video carousel and reviews, lead inbox.
 
 ## Where things stand
 
@@ -10,12 +10,13 @@ Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2
 | Lead form and endpoint | Built and tested end to end against local mock services |
 | Click-to-call | Working on every phone link, `tel:+19057645664` |
 | Tracking | Built and tested with dummy IDs. **No real IDs configured, nothing verified in Meta or GA4** |
-| Lead delivery to M7 and Pixel8 inboxes | **Not configured.** Needs an email API key and recipient addresses |
+| Lead delivery | Every inquiry is addressed to **sales@m7tax.com**. **Not sending yet:** the email service still needs an API key and a verified sending address (see "Settings still needed"). Until then the form tells visitors to call |
 | Staging deployment | **Live at https://m7-sales-page.vercel.app/** on Pixel8's Vercel account. Every push to the branch redeploys it. No settings are configured there yet, so the form points visitors to the phone number |
-| Figma file | Built: desktop 1440 and mobile 390. Brought up to date with the build on 7 December (video thumbnail, case studies, reviews). See "Figma file" |
-| Case studies and client reviews | In place from Pixel8's content handoff, checked against M7's published case studies. **Awaiting M7 sign-off**; left out of a production build until approved |
+| Figma file | Built: desktop 1440 and mobile 390. **Sections 06 and 07 are behind the build**: they still show the three case-study cards and four reviews, not the video carousel. See "Figma file" |
+| Client videos | Four horizontal video slots in a carousel: Etlas Freight, GoTech, Lotus Logistics Inc. and Ivan Monrreal. **The videos themselves are outstanding**; each slot shows a marked placeholder on staging and is left out of a production build |
+| Client reviews | Two written reviews (David Vargas, Achilles) with star ratings. **Awaiting M7 sign-off**; left out of a production build until approved |
 | VSL | **In place.** M7's 59-second video, supplied 7 December, with its captions burned into the picture. The thumbnail is a frame from the video |
-| Client videos | **Outstanding.** Switched off; the written reviews stand in |
+| AI-generated presenters | The four client videos will use AI-generated models, not the clients themselves. Each video is labelled and the line "Based on a real case study. AI-generated model." sits under the carousel. See "Design decisions to review" |
 
 Screenshots of the current build are in [`docs/screenshots/`](screenshots/).
 
@@ -36,8 +37,8 @@ Staging shows everything, including content M7 has not signed off. A production 
 3. **VSL.** Large 16:9 player showing M7's video (59 seconds). Thumbnail and play button only until the visitor presses play; then native controls and sound on. No autoplay, and nothing of the video is downloaded before play. The captions are part of the picture, so they are always on and there is no separate captions file. The player also supports a captions file, YouTube or Vimeo if the video is replaced.
 4. **Primary CTA.** "Claim My Free Health Check" with "No cost. No obligation.", smooth-scrolls to the form and focuses the first field on desktop.
 5. **Three benefits** as ruled rows with drawn icons, beside a sample report visual (conditional on M7's confirmation).
-6. **Case studies by industry.** Trucking & Logistics (Etlas Freight, $697,569 recovered in sales tax), Construction & Trades (TerraVax), Retail & E-commerce (GoodMinds and associated businesses). Only the Etlas figure is shown as a number because it is the only one M7 publishes. A line under the cards says the results are from full engagements, not the free health check, and are not guaranteed.
-7. **Client reviews.** Four written reviews as a ruled list: Buerhan Maierdan, David Vargas, Ivan Monrreal, Achilles. They are summaries, so they carry no quotation marks, and a line beneath links to the originals on m7group.ca. Two client video slots remain in the content file, switched off until real videos arrive.
+6. **Client videos.** Four horizontal (16:9) videos in a row that scrolls sideways: Buerhan Maierdan of Etlas Freight ($697,569 recovered in sales tax), Bruno da Silva of GoTech, Anastasiia Karasevych of Lotus Logistics Inc., and Ivan Monrreal. Two show at once on desktop with the third at the edge and arrow buttons; on a phone one shows with the next peeking in, and the row is swiped. Under each video: the result in a line, the client and business, and "Presented by an AI-generated model". Under the row: the note that results are from full engagements, not the free health check, and are not guaranteed; then "Based on a real case study. AI-generated model." The Etlas figure is the only number because it is the only one M7 publishes.
+7. **Client reviews.** "Hear it from M7 clients": the clients without a video, David Vargas (TerraVax) and Achilles, as a ruled list with a five-star rating under each name. They are summaries, so they carry no quotation marks, and a line beneath links to the originals on m7group.ca.
 8. **Closing section.** "Start 2027 with financial clarity.", the four-field form with persistent labels, "Or call us", privacy note linking to M7's privacy policy.
 9. **Footer.** Logo, copyright, Privacy Policy, Terms & Conditions, cookie settings.
 
@@ -55,9 +56,9 @@ Things a designer should know:
 
 - **Letter-spacing is tighter than in the CSS** at display sizes (for example −6.9% in Figma against −3.8% in code for the hero headline). Figma's Inter does not apply the optical sizing browsers use, so it runs 5 to 7% wider; the tighter tracking keeps line lengths and breaks the same as the built page. Use the CSS values, not the Figma ones, as the source for code.
 - Phone numbers use proportional figures in Figma and tabular figures on the page.
-- **Updated on 7 December to match the build.** Section 03 now has the real video thumbnail and the 0:59 running time; section 06 has the three case studies and the results note; section 07 has the four client reviews in place of the two video slots, and keeps its name. Every line break in those sections was checked against the built page, and both frames were compared with screenshots of the build side by side. The frames are now 4757px (desktop) and 4921px (mobile) tall.
+- **Sections 06 and 07 are behind the build.** They were brought up to date earlier on 7 December (real video thumbnail and 0:59 running time in section 03, three case studies, results note, four reviews) and matched the build at that point. Later that day the build changed to the four-video carousel, the AI disclaimer and two starred reviews; that has not been redrawn. Best done once the real video thumbnails exist. Everything else in the file still matches.
 - The mobile results note is 346px wide, 4px narrower than its column, so that it breaks where the built page does.
-- On mobile the three industry cards are a horizontal scroller, so cards two and three run past the frame edge and are clipped.
+- On mobile the three industry cards in the (outdated) section 06 are a horizontal scroller, so cards two and three run past the frame edge and are clipped.
 - Only the default state is drawn. Hover, focus, form errors, the cookie notice and the thank-you page are in the build but not in Figma.
 - The 12-column grid is a layout guide on the desktop frame, switched off by default.
 - The file was checked through Figma's API and rendered screenshots, not by opening it in the app. Its sharing settings and folder have not been checked.
@@ -69,7 +70,8 @@ Things a designer should know:
 - **Layout.** Left-aligned on a 12-column grid at M7's 1240px container width. The video straddles the edge where the navy hero meets the white page. Benefits are ruled rows, not cards. The slash from the M7 logo is used once large (closing section) and once small (hero label).
 - **Video thumbnail.** A frame from M7's own video, about half a second in, so the picture does not jump when it starts. That frame had one caption word fading in at the bottom; it was painted out of the thumbnail only. The video itself is untouched apart from being re-encoded from the 4K master to 1080p for the web (121 MB down to 14 MB).
 - **Video hosting.** The video is served from the site itself. That is fine for staging and for moderate traffic. For a heavy paid campaign, a streaming host (Vimeo or YouTube) adapts quality to each visitor's connection and takes the bandwidth off the site; the player already supports both, so it is a two-line change in `src/config/campaign.ts`.
-- **Case studies and reviews.** Wording is from Pixel8's content handoff (7 December), each item checked against [M7's published case studies](https://m7group.ca/odoo-accounting-case-studies/). The handoff offered retail or manufacturing for the third card; retail (GoodMinds) is used because the client is named, and the manufacturing study (a Michigan cabinetry company) is kept in the content file ready to swap in or add as a fourth card. The reviews are a typographic list, not cards, with the name and the summary on the same column lines as the case studies above. The industry photographs are stock and are not the clients' own premises or vehicles; the retail one is a European shopping street at dusk, chosen to sit with the truck and crane photographs, with its few small shop signs softened so no real business can be read from it.
+- **Client videos and reviews.** Section 6 was three case-study cards with stock photographs; on 7 December Pixel8 changed it to four client videos, with the remaining clients' reviews listed below. The four names and what each said are from the reviews on [M7's published case studies page](https://m7group.ca/odoo-accounting-case-studies/). The one-line result under each video is a short summary written for this build from that review, not the client's words, and needs approval. Reviews are a typographic list, not cards. The star ratings are five each, as on M7's page for the four video clients; the ratings for David Vargas and Achilles could not be re-read from M7's site on 7 December (it was not responding to automated requests) and should be confirmed.
+- **AI-generated presenters.** The original brief said not to use AI-generated people as actual M7 clients. Pixel8 has since directed that the four client videos be presented by AI-generated models, with the disclaimer "Based on a real case study. AI-generated model." To keep that honest the page says it twice: a label under every such video, and the disclaimer line under the row. Neither should be removed while a model stands in for a client. Before launch M7 should have each client's agreement to their name and story being presented this way, and the wording should be checked against the ad platforms' rules on AI-generated people in ads. The old case-study wording (TerraVax, GoodMinds, the Michigan cabinetry company) is kept as a comment in the content file.
 - **Supporting copy.** The brief supplied headings and button labels. The short descriptions under each benefit, the closing paragraph and the thank-you page were written for this build and are flagged as draft in `src/config/campaign.ts`. They make no numerical or outcome claims.
 
 ## Outstanding from M7
@@ -78,15 +80,15 @@ Things a designer should know:
 | --- | --- | --- |
 | Confirmation that the supplied video is the final cut for this campaign | Section 3 | The supplied cut is live on staging |
 | Optional: a written transcript of the video | Section 3 | Not included. The burned-in captions cover viewers who cannot hear the audio; a transcript would also serve screen-reader users |
-| Sign-off on the three case studies: client names, the $697,569 figure, permission to feature each client on this page | Section 6 | Shown on staging; left out of production, where the heading changes to "Built for the way your industry runs." |
-| Sign-off on the four client reviews: names, the summaries, any exact excerpts M7 would rather use | Section 7 | Shown on staging as summaries; left out of production |
-| Sign-off on the results note under the case studies | Section 6 | "These results come from full M7 engagements, not from the free health check. Every business is different, and results are not guaranteed." |
-| Client testimonial videos, with names, business names and permission | Section 7 | Switched off; the written reviews stand in |
+| The four client videos (horizontal, 16:9), a thumbnail for each, and running times | Section 6 | Marked placeholders on staging; left out of production |
+| Each of the four clients' agreement to be named and to have their story presented by an AI-generated model; sign-off on the one-line result under each video and on the $697,569 figure | Section 6 | Shown on staging only |
+| Confirmation of the business name spelling "GoTech" | Section 6 | As read from M7's page |
+| Sign-off on the two client reviews: names, the summaries, the five-star ratings, any exact excerpts M7 would rather use | Section 7 | Shown on staging as summaries; left out of production |
+| Sign-off on the results note and the AI disclaimer under the videos | Section 6 | "These results come from full M7 engagements, not from the free health check. Every business is different, and results are not guaranteed." then "Based on a real case study. AI-generated model." |
 | Confirmation that a written report is part of the offer | Sample report in section 5 | Shown with a note on staging; removed in production |
 | Offer scope and sign-off on draft supporting copy | Sections 5, 8, thank-you page | Draft copy in place |
 | Confirmation of phone number and staffed hours | Every call link | `(905) 764-5664`, taken from m7group.ca |
 | Response-time commitment, if any | Thank-you page | No timeframe is promised |
-| Own or client-supplied photography for the three case studies, if available | Section 6 | Licensed stock photographs ([credits](CREDITS.md)) |
 | Confirmation that the privacy policy covers this form and ad tracking | Form note, cookie notice | Links to m7group.ca/privacy-policy/ |
 
 ## Settings still needed
@@ -95,8 +97,8 @@ None of these were available during the build, so none are configured. All go in
 
 | Setting | Who has it | Purpose |
 | --- | --- | --- |
-| `RESEND_API_KEY`, `LEAD_NOTIFY_FROM` | Pixel8 (create a Resend account, verify a sending domain) | Sends lead emails |
-| `LEAD_NOTIFY_TO` | M7 and Pixel8 inbox addresses | Who receives leads |
+| `RESEND_API_KEY`, `LEAD_NOTIFY_FROM` | Pixel8 (create a Resend account and verify a sending domain, for example m7tax.com or m7group.ca, which needs DNS records added by whoever manages that domain) | Sends lead emails. **Both are required before any inquiry is sent** |
+| `LEAD_NOTIFY_TO` | Optional | Inquiries go to **sales@m7tax.com** without it. Set it only to send them elsewhere or to add a copy (comma-separated) |
 | `LEAD_WEBHOOK_URL`, `LEAD_WEBHOOK_SECRET` | Optional, if leads should also go to a CRM or sheet | Second delivery channel |
 | `PUBLIC_META_PIXEL_ID`, `META_CAPI_TOKEN` | M7's Meta Business account | Pixel and Conversions API |
 | `PUBLIC_GTM_ID` or `PUBLIC_GA4_ID` | M7's Google account | Analytics |
@@ -108,18 +110,19 @@ Resend was chosen as the email service because it needs only an API key. Any oth
 
 ## What has been tested, and how
 
-Everything below was run against a local build, first on 4 December 2026 and again on 7 December after the case studies and reviews went in, and once more that day with the real video and the fixed header button. Nothing has been tested against a live third-party service. What was checked on the deployed staging link is listed separately.
+Everything below was run against a local build, first on 4 December 2026 and again on 7 December after the case studies and reviews went in, once more that day with the real video and the fixed header button, and again after the client video carousel and the sales inbox went in. Nothing has been tested against a live third-party service. What was checked on the deployed staging link is listed separately.
 
-**Automated, 22 passing and 1 skipped** (`npm run test:e2e`; Resend, the webhook receiver and the Meta Graph API replaced by a local mock). The skipped test is the client-video one: no client video is switched on, so there is nothing for it to play. It passed on 4 December against the placeholder client videos and runs again as soon as a video is switched on.
+**Automated, 24 passing, none skipped** (`npm run test:e2e`; Resend, the webhook receiver and the Meta Graph API replaced by a local mock). The client-video test runs against the placeholder clips.
 
 - Page loads with no console errors and contacts no outside host before consent.
 - Every phone link dials `tel:+19057645664` and is tracked with its location.
 - CTA scrolls to the form, focuses the first field, is tracked.
 - The header button stays visible on desktop at the top of the page, mid-page and at the form; the action bar on mobile shows and hides correctly; no horizontal overflow at 390px.
-- Case studies and client reviews show the supplied content: the Etlas Freight figure, the results note beneath, four reviews with no quotation marks, and the link to M7's published reviews.
-- VSL loads only on play, has controls, sound on, and says captions are available; reports start, 25, 50, 75 and complete, each once. With the current video the captions are in the picture, so the test checks that no captions file is loaded; with a video that has a captions file it checks that the track is on by default (last run that way on 7 December, before the real video went in). A client video reports separately and pauses the VSL (skipped for now, see above).
+- Client videos: four players in the carousel, Etlas Freight first with its figure and no other dollar figure shown, the AI-model label on each, the results note followed by the exact AI disclaimer. The arrows show only in the direction there is something to scroll to, the last video ends fully in view, and the row does not widen the page; at 390px there are no arrows, the row scrolls and the next video peeks in.
+- Client reviews: two, each with a five-star rating that is announced to screen readers, no quotation marks, and the link to M7's published reviews.
+- VSL loads only on play, has controls, sound on, and says captions are available; reports start, 25, 50, 75 and complete, each once. With the current video the captions are in the picture, so the test checks that no captions file is loaded; with a video that has a captions file it checks that the track is on by default (last run that way on 7 December, before the real video went in). A client video reports separately and pauses the VSL.
 - Empty and invalid submissions show a message per field, move focus, send nothing.
-- A valid lead after accepting cookies: email sent to both recipients with reply-to set and attribution included; webhook signed correctly; one Conversions API `Lead` with hashed identifiers; one browser `Lead` with the same event ID; no personal information in any analytics call; reload does not convert again.
+- A valid lead after accepting cookies: email addressed to sales@m7tax.com with reply-to set and attribution included (and to the addresses in `LEAD_NOTIFY_TO` instead when that is set); webhook signed correctly; one Conversions API `Lead` with hashed identifiers; one browser `Lead` with the same event ID; no personal information in any analytics call; reload does not convert again.
 - Same person again: thank-you page, no second delivery, no second conversion.
 - Cookies declined: no tags, no Conversions API event, lead still delivered.
 - Thank-you page opened directly: no conversion.
@@ -132,7 +135,7 @@ Everything below was run against a local build, first on 4 December 2026 and aga
 **Also checked by hand or script:**
 
 - Screenshots reviewed at all seven widths, plus form error, sticky bar and cookie notice states.
-- Production build with everything outstanding: no placeholder text, video or report reaches the page, and no unconfirmed client name, figure or review does either (re-checked 7 December).
+- Production build with everything outstanding: no placeholder text, video or report reaches the page, and no unconfirmed client name, figure or review does either. Re-checked 7 December after the carousel went in: with all four videos still placeholders and both reviews unconfirmed, the whole section is left out. The sales inbox address appears only in server code, never in the page or its scripts.
 - GTM mode: container requested only after consent.
 - Builds succeed for the Node, Vercel and Netlify targets. The Vercel and Netlify outputs were inspected but **not deployed**.
 - axe-core (WCAG 2.0/2.1/2.2 A and AA rules) on both pages, desktop and mobile, including the error and video-playing states: 0 violations. Solid colour pairs were also calculated by hand; the lowest is 4.98:1. Text over the video thumbnail (the "Play video" label on its dark gradient) cannot be measured automatically and was checked by eye only.
@@ -164,12 +167,13 @@ Run `npm run check:launch` first; it reports the configuration items automatical
 - [x] Official VSL and thumbnail in place; `vsl.status` is `'approved'` (7 December)
 - [ ] M7 confirms the supplied video is the final cut
 - [ ] Sample report set to `'approved'` or `'off'`
-- [ ] Case studies and client reviews confirmed by M7 and set to `'approved'`, or left out; results note wording confirmed
-- [ ] Client videos either approved with permission, or left off
+- [ ] Four client videos and thumbnails added; each set to `'approved'` once M7 and the client have agreed, or left out
+- [ ] Each client has agreed to an AI-generated model presenting their story; the label and the disclaimer line are both on the page
+- [ ] Client reviews and star ratings confirmed by M7 and set to `'approved'`, or left out; results note wording confirmed
 - [ ] All draft copy signed off by M7; offer scope and "No cost. No obligation." confirmed
 - [ ] Phone number confirmed and staffed during ad hours
 - [ ] `PUBLIC_SITE_ENV=production` and `PUBLIC_SITE_URL` set; site rebuilt
-- [ ] Lead delivery configured; a test lead received by both M7 and Pixel8
+- [ ] `RESEND_API_KEY` and `LEAD_NOTIFY_FROM` set; a test lead received at sales@m7tax.com
 - [ ] Meta Pixel ID and Conversions API token set; test `Lead` seen in Events Manager from browser and server, de-duplicated
 - [ ] `META_TEST_EVENT_CODE` removed
 - [ ] GTM or GA4 configured; events visible; `generate_lead` marked as a key event
