@@ -18,7 +18,7 @@ import type { ImageMetadata } from 'astro';
 import vslPoster from '../assets/media/vsl-poster-placeholder.jpg';
 import trucking from '../assets/industries/trucking.jpg';
 import construction from '../assets/industries/construction.jpg';
-import restaurant from '../assets/industries/restaurant.jpg';
+import retail from '../assets/industries/retail.jpg';
 
 export type ContentStatus = 'placeholder' | 'unconfirmed' | 'approved' | 'off';
 
@@ -175,12 +175,16 @@ export const industries = {
       } as CaseStudy | null,
     },
     {
-      // Retail & E-commerce (GoodMinds and associated businesses) replaces this card as soon as its photograph is in.
-      name: 'Restaurants & Hospitality',
-      image: restaurant as ImageMetadata,
-      alt: 'A restaurant dining room set for service',
+      name: 'Retail & E-commerce',
+      image: retail as ImageMetadata,
+      alt: 'A shopping street at dusk with lit shop windows',
       focus: 'center',
-      caseStudy: null as CaseStudy | null,
+      caseStudy: {
+        status: 'unconfirmed',
+        client: 'GoodMinds and associated businesses',
+        outcome: 'Reliable reporting across multiple companies',
+        body: 'M7 resolved inventory and reconciliation problems and aligned online and in-store sales with accounting.',
+      } as CaseStudy | null,
     },
     /*
      * Also supplied, ready to swap in or add as a fourth card (needs a manufacturing photo):
