@@ -97,7 +97,7 @@ The section is a row of horizontal (16:9) videos that scrolls sideways, with the
 
 To put a finished video in: add the MP4 to `public/media/` and a 16:9 thumbnail to `src/assets/media/`, set `video.src`, `poster` and `durationLabel`, and change `status` from `'placeholder'` to `'unconfirmed'` (staging only) or `'approved'`. If the captions are part of the picture, add `openCaptions: true` to `video`; otherwise list a `.vtt` file under `video.captions`.
 
-**AI-generated presenters.** While `aiModel` is `true` the video carries the label "Presented by an AI-generated model" (`clientVideos.aiLabel`) and the line "Based on a real case study. AI-generated model." (`clientVideos.aiNote`) appears under the row. Set `aiModel: false` only for a video in which the client appears in person. Do not remove the label or the line while a model stands in for a client.
+**AI-generated presenters.** While every video has `aiModel: true`, one line under the row covers them all: "All videos are based on real case studies and presented by AI-generated models." (`clientVideos.aiNote`). Do not remove it while a model stands in for a client. Set `aiModel: false` only for a video in which the client appears in person; "All videos" is then no longer true, so the page drops that line and labels each remaining AI video "Presented by an AI-generated model" (`clientVideos.aiLabel`) instead.
 
 `clientVideos.note` is the line under the videos that says the results are not from the free health check and are not guaranteed. Keep it whenever a result is shown.
 

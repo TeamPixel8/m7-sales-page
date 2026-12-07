@@ -7,8 +7,9 @@
  * 'unconfirmed' shows on staging and is left out of production until approved.
  * With nothing to show, the whole section is left out.
  *
- * A video whose presenter is an AI-generated model says so beside the video and
- * again under the carousel.
+ * While every video is presented by an AI-generated model, one line under the
+ * carousel says so for all of them. If only some are, each of those is labelled
+ * instead, so the page never says "all" when it is not all.
  */
 import VideoPlayer from './VideoPlayer.astro';
 import Icon from './Icon.astro';
@@ -17,7 +18,7 @@ import { isStaging, isVisible } from '../config/site';
 
 const clips = clientVideos.items.filter((item) => isVisible(item.status));
 const reviews = testimonials.reviews.filter((item) => isVisible(item.status));
-const usesAiModel = clips.some((clip) => clip.aiModel);
+const allAiModels = clips.length > 0 && clips.every((clip) => clip.aiModel);
 const show = clips.length > 0 || reviews.length > 0;
 // One sentence to a line where there is room, so the small print never breaks mid-thought.
 const noteSentences = clientVideos.note.split(/(?<=\.)\s+/);
@@ -64,7 +65,7 @@ const STAR = 'M12 2.6l2.84 5.95 6.46.86-4.72 4.53 1.17 6.46L12 17.3l-5.75 3.1 1.
                 <p class="story__who">
                   <strong>{clip.name}</strong>, {clip.detail}
                 </p>
-                {clip.aiModel && <p class="story__ai">{clientVideos.aiLabel}</p>}
+                {clip.aiModel && !allAiModels && <p class="story__ai">{clientVideos.aiLabel}</p>}
               </div>
             </li>
           ))}
@@ -86,7 +87,7 @@ const STAR = 'M12 2.6l2.84 5.95 6.46.86-4.72 4.53 1.17 6.46L12 17.3l-5.75 3.1 1.
               </>
             ))}
           </p>
-          {usesAiModel && <p class="proof__note" data-ai-note>{clientVideos.aiNote}</p>}
+          {allAiModels && <p class="proof__note" data-ai-note>{clientVideos.aiNote}</p>}
         </div>
       )}
 

@@ -104,7 +104,7 @@ confirm.push(
   'Section 5 shows a drawn report (cover and summary page). M7 is happy for the health check to be pictured as ending with something written. If it does not, set benefits.sampleReport.status to \'off\'.',
   'Every client video and client review has the client\'s permission on file, and names and figures match what M7 publishes.',
   `${aiClips} client video(s) use an AI-generated model in place of the client. Each of those clients has agreed to their name and story being presented that way, and the script says nothing the client or M7 has not published.`,
-  'The "Presented by an AI-generated model" label and the line "Based on a real case study. AI-generated model." are both still on the page, and the disclosure also meets the ad platforms\' rules for AI-generated people.',
+  'The line "All videos are based on real case studies and presented by AI-generated models." is still on the page under the client videos, and the disclosure also meets the ad platforms\' rules for AI-generated people.',
   'The one-line result under each client video is approved by M7 and that client.',
   'The results note under the client videos ("not from the free health check… not guaranteed") is worded the way M7 wants it.',
   `Consent mode is "${settings.PUBLIC_CONSENT_MODE === 'opt-out' ? 'opt-out' : 'opt-in'}". Confirm this is right for M7's privacy obligations.`,

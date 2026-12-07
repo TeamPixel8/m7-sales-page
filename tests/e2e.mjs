@@ -312,7 +312,7 @@ async function main() {
     await mobile.context.close();
   });
 
-  await test('client videos sit in a carousel with the results note and the AI-model disclosure', async () => {
+  await test('client videos sit in a carousel with the results note and one AI disclaimer for all of them', async () => {
     const { context, page } = await open(main.base);
     const proof = page.locator('section.proof');
     const items = proof.locator('.reel__item');
@@ -323,10 +323,10 @@ async function main() {
     assert(first.includes('$697,569 recovered in sales tax'), 'the published figure and what it measures');
     equal(((await proof.locator('.reel').innerText()).match(/\$[\d,]+/g) || []).join(), '$697,569', 'only the one published figure is shown');
     for (const name of ['Bruno da Silva', 'Anastasiia Karasevych', 'Ivan Monrreal']) assert((await proof.locator('.reel').innerText()).includes(name), `${name} has a video`);
-    equal(await items.filter({ hasText: 'Presented by an AI-generated model' }).count(), 4, 'every video says its presenter is an AI-generated model');
+    equal(await items.filter({ hasText: /AI-generated/ }).count(), 0, 'no AI label under the individual videos');
     const notes = await proof.locator('.proof__notes .proof__note').allInnerTexts();
     assert(/not from the free health check/.test(notes[0]) && /not guaranteed/.test(notes[0]), 'results note sits under the videos');
-    equal(notes[1], 'Based on a real case study. AI-generated model.', 'AI disclaimer follows the results note');
+    equal(notes[1], 'All videos are based on real case studies and presented by AI-generated models.', 'one AI disclaimer, covering all the videos, follows the results note');
 
     // Arrows: only the one with somewhere to go is offered.
     const track = proof.locator('[data-reel-track]');

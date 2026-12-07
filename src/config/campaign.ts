@@ -153,8 +153,8 @@ export const benefits = {
  *
  * Four horizontal (16:9) videos, each based on a real client review or case
  * study that M7 publishes on m7group.ca. The person on screen is an
- * AI-generated model, not the client, so every one carries `aiModel: true`:
- * the page labels the video and prints `aiNote` under the carousel.
+ * AI-generated model, not the client, so every one carries `aiModel: true`
+ * and the page prints `aiNote`, which covers all of them, under the carousel.
  *
  * To add a finished video: put the MP4 in public/media/ and a 16:9 thumbnail in
  * src/assets/media/, import the thumbnail at the top of this file, then set
@@ -175,9 +175,13 @@ export const clientVideos = {
   intro: 'See how M7 helps businesses uncover financial opportunities, improve their books and take control of their operations.',
   /** Shown under the videos. Keeps the results from reading as typical, guaranteed or part of the free offer. */
   note: 'These results come from full M7 engagements, not from the free health check. Every business is different, and results are not guaranteed.',
-  /** Shown under the videos whenever one of them uses an AI-generated model. */
-  aiNote: 'Based on a real case study. AI-generated model.',
-  /** Shown beside each such video, so the label stays with the client's name. */
+  /** Shown under the videos while every one of them uses an AI-generated model. */
+  aiNote: 'All videos are based on real case studies and presented by AI-generated models.',
+  /**
+   * Not shown today. If a video with the client in person is ever added
+   * (`aiModel: false`), "All videos" stops being true, so the page drops
+   * `aiNote` and puts this under each video that still uses a model.
+   */
   aiLabel: 'Presented by an AI-generated model',
   /** Shown on staging only, over a video that has not been supplied yet. */
   placeholderNote: 'Placeholder. AI video pending.',
