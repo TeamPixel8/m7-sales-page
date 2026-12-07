@@ -57,11 +57,13 @@ Each unfinished item carries a `status`:
 
 So a production build can never ship a placeholder video, an unconfirmed sample report, or a client result nobody has signed off. If no case study is approved, production swaps the heading "Real businesses. Real results." and its intro for `industries.fallbackHeading` and `industries.fallbackIntro`.
 
-### Swap in the real VSL
+### Replace the VSL
 
-1. Put the thumbnail in `src/assets/media/` and import it at the top of `campaign.ts` in place of `vsl-poster-placeholder.jpg`.
+M7's video is in place (`public/media/m7-health-check-1080p.mp4`, thumbnail `src/assets/media/vsl-poster.jpg`). To replace it:
+
+1. Put the thumbnail in `src/assets/media/` and import it at the top of `campaign.ts` in place of `vsl-poster.jpg`. A frame from the video's first second works best: the picture does not jump when it starts.
 2. Set `vsl.video`:
-   - Self-hosted: `{ provider: 'file', src: '/media/your-video.mp4', captions: [{ src: '/media/your-captions.en.vtt', srclang: 'en', label: 'English' }] }` with the files in `public/media/`.
+   - Self-hosted: `{ provider: 'file', src: '/media/your-video.mp4', captions: [{ src: '/media/your-captions.en.vtt', srclang: 'en', label: 'English' }] }` with the files in `public/media/`. If the captions are burned into the picture, as in the current video, leave `captions` out and set `openCaptions: true`. Keep the file small: 1080p H.264 at about 2 Mbps with `-movflags +faststart` is plenty.
    - YouTube or Vimeo: `{ provider: 'youtube', src: 'VIDEO_ID' }` or `{ provider: 'vimeo', src: 'VIDEO_ID' }`. Captions come from the platform.
 3. Set `vsl.durationLabel` (e.g. `'2:14'`) and `vsl.status: 'approved'`.
 

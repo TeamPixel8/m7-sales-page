@@ -15,7 +15,7 @@
  */
 import type { ImageMetadata } from 'astro';
 
-import vslPoster from '../assets/media/vsl-poster-placeholder.jpg';
+import vslPoster from '../assets/media/vsl-poster.jpg';
 import trucking from '../assets/industries/trucking.jpg';
 import construction from '../assets/industries/construction.jpg';
 import retail from '../assets/industries/retail.jpg';
@@ -28,6 +28,8 @@ export interface VideoSource {
   src: string;
   /** WebVTT caption tracks. Used by provider 'file'; YouTube/Vimeo use their own captions. */
   captions?: { src: string; srclang: string; label: string }[];
+  /** True when captions are burned into the picture. No track is loaded; the play button still says captions are there. */
+  openCaptions?: boolean;
 }
 
 export interface CaseStudy {
@@ -80,19 +82,23 @@ export const hero = {
 };
 
 export const vsl = {
-  status: 'placeholder' as ContentStatus,
+  status: 'approved' as ContentStatus,
   id: 'vsl',
   title: 'What the M7 year-end financial health check covers',
-  /** Shown beside the play button. Leave empty until the final cut is timed. */
-  durationLabel: '',
+  /** Shown beside the play button. */
+  durationLabel: '0:59',
+  // A frame from the video itself, so the picture does not jump when it starts.
   poster: vslPoster as ImageMetadata,
-  posterAlt: 'M7 Group team member at the M7 office',
+  posterAlt: 'An M7 Group presenter speaking to camera',
   captionsOnByDefault: true,
   video: {
     provider: 'file',
-    src: '/media/placeholder-video.mp4',
-    captions: [{ src: '/media/placeholder-captions.en.vtt', srclang: 'en', label: 'English' }],
+    // 1080p web encode of the supplied 4K master (M7_Health_Check_16x9_4K.mp4).
+    src: '/media/m7-health-check-1080p.mp4',
+    // The captions are part of the picture, so there is no separate track to load.
+    openCaptions: true,
   } as VideoSource,
+  /** Only used while `status` is 'placeholder'. */
   placeholderNote: 'Placeholder video and thumbnail. Official M7 VSL pending.',
   placeholderNoteShort: 'Placeholder video',
 };

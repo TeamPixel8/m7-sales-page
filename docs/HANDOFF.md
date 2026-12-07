@@ -12,9 +12,10 @@ Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2
 | Tracking | Built and tested with dummy IDs. **No real IDs configured, nothing verified in Meta or GA4** |
 | Lead delivery to M7 and Pixel8 inboxes | **Not configured.** Needs an email API key and recipient addresses |
 | Staging deployment | **Live at https://m7-sales-page.vercel.app/** on Pixel8's Vercel account. Every push to the branch redeploys it. No settings are configured there yet, so the form points visitors to the phone number |
-| Figma file | Built: desktop 1440 and mobile 390. Sections 06 and 07 still show the earlier placeholders. See "Figma file" |
+| Figma file | Built: desktop 1440 and mobile 390. Behind the build in the header, the VSL thumbnail and sections 06 and 07. See "Figma file" |
 | Case studies and client reviews | In place from Pixel8's content handoff, checked against M7's published case studies. **Awaiting M7 sign-off**; left out of a production build until approved |
-| Real VSL, client videos | **Outstanding.** A marked placeholder stands in for the VSL on staging |
+| VSL | **In place.** M7's 59-second video, supplied 7 December, with its captions burned into the picture. The thumbnail is a frame from the video |
+| Client videos | **Outstanding.** Switched off; the written reviews stand in |
 
 Screenshots of the current build are in [`docs/screenshots/`](screenshots/).
 
@@ -30,9 +31,9 @@ Staging shows everything, including content M7 has not signed off. A production 
 
 ## What was built
 
-1. **Header.** Official M7 logo, click-to-call. On desktop the claim button appears in the header whenever no in-page button or the form is on screen.
+1. **Header.** Official M7 logo, click-to-call. On desktop the claim button is always in the header and does not change as the page scrolls. On phones the header carries the call button, and a claim bar slides up from the bottom whenever no in-page button or the form is on screen.
 2. **Hero.** "December 2026 offer", the headline on three fixed lines with the last in M7 orange, the "FREE year-end financial health check" line.
-3. **VSL.** Large 16:9 player. Poster and play button only until the visitor presses play; then native controls, sound on, captions on by default. No autoplay. Supports a self-hosted file, YouTube or Vimeo.
+3. **VSL.** Large 16:9 player showing M7's video (59 seconds). Thumbnail and play button only until the visitor presses play; then native controls and sound on. No autoplay, and nothing of the video is downloaded before play. The captions are part of the picture, so they are always on and there is no separate captions file. The player also supports a captions file, YouTube or Vimeo if the video is replaced.
 4. **Primary CTA.** "Claim My Free Health Check" with "No cost. No obligation.", smooth-scrolls to the form and focuses the first field on desktop.
 5. **Three benefits** as ruled rows with drawn icons, beside a sample report visual (conditional on M7's confirmation).
 6. **Case studies by industry.** Trucking & Logistics (Etlas Freight, $697,569 recovered in sales tax), Construction & Trades (TerraVax), Retail & E-commerce (GoodMinds and associated businesses). Only the Etlas figure is shown as a number because it is the only one M7 publishes. A line under the cards says the results are from full engagements, not the free health check, and are not guaranteed.
@@ -54,7 +55,7 @@ Things a designer should know:
 
 - **Letter-spacing is tighter than in the CSS** at display sizes (for example −6.9% in Figma against −3.8% in code for the hero headline). Figma's Inter does not apply the optical sizing browsers use, so it runs 5 to 7% wider; the tighter tracking keeps line lengths and breaks the same as the built page. Use the CSS values, not the Figma ones, as the source for code.
 - Phone numbers use proportional figures in Figma and tabular figures on the page.
-- **Sections 06 and 07 are behind the build.** The file was drawn before the case studies and reviews arrived: it still shows "Restaurants & Hospitality", the "Verified result pending" tags and two client video slots. The built page is the reference for those two sections until the file is redrawn.
+- **The file is behind the build in four places.** It was drawn before the video, case studies and reviews arrived. Section 01 has no claim button in the desktop header (it is now always there); section 03 shows the placeholder thumbnail; sections 06 and 07 still show "Restaurants & Hospitality", the "Verified result pending" tags and two client video slots. The built page is the reference for those until the file is redrawn.
 - On mobile the three industry cards are a horizontal scroller, so cards two and three run past the frame edge and are clipped.
 - Only the default state is drawn. Hover, focus, form errors, the cookie notice and the thank-you page are in the build but not in Figma.
 - The 12-column grid is a layout guide on the desktop frame, switched off by default.
@@ -65,7 +66,8 @@ Things a designer should know:
 - **Colour.** The mockup uses a bright blue. M7's site does not: its palette is navy `#132348` and orange `#EE8415` on white, with a pale tint `#F5F5FF`. The brief makes the live site the source of truth for brand, so the page is navy and white with orange for the action colour and headline emphasis. This is the one deliberate departure from the mockup. The action colour is a single token (`--accent` in `src/styles/global.css`) if M7 prefers otherwise.
 - **Type.** Inter, because it is the typeface m7group.ca uses. Headings are set tight at weight 700 as on the M7 site.
 - **Layout.** Left-aligned on a 12-column grid at M7's 1240px container width. The video straddles the edge where the navy hero meets the white page. Benefits are ruled rows, not cards. The slash from the M7 logo is used once large (closing section) and once small (hero label).
-- **The person in the placeholder thumbnail** is from the team photograph on M7's own homepage, not the AI-generated figure in the mockup. It is marked as a placeholder. Confirm M7 is comfortable with it standing in on staging.
+- **Video thumbnail.** A frame from M7's own video, about half a second in, so the picture does not jump when it starts. That frame had one caption word fading in at the bottom; it was painted out of the thumbnail only. The video itself is untouched apart from being re-encoded from the 4K master to 1080p for the web (121 MB down to 14 MB).
+- **Video hosting.** The video is served from the site itself. That is fine for staging and for moderate traffic. For a heavy paid campaign, a streaming host (Vimeo or YouTube) adapts quality to each visitor's connection and takes the bandwidth off the site; the player already supports both, so it is a two-line change in `src/config/campaign.ts`.
 - **Case studies and reviews.** Wording is from Pixel8's content handoff (7 December), each item checked against [M7's published case studies](https://m7group.ca/odoo-accounting-case-studies/). The handoff offered retail or manufacturing for the third card; retail (GoodMinds) is used because the client is named, and the manufacturing study (a Michigan cabinetry company) is kept in the content file ready to swap in or add as a fourth card. The reviews are a typographic list, not cards, with the name and the summary on the same column lines as the case studies above. The industry photographs are stock and are not the clients' own premises or vehicles; the retail one is a European shopping street at dusk, chosen to sit with the truck and crane photographs, with its few small shop signs softened so no real business can be read from it.
 - **Supporting copy.** The brief supplied headings and button labels. The short descriptions under each benefit, the closing paragraph and the thank-you page were written for this build and are flagged as draft in `src/config/campaign.ts`. They make no numerical or outcome claims.
 
@@ -73,7 +75,8 @@ Things a designer should know:
 
 | Needed | Used for | Until it arrives |
 | --- | --- | --- |
-| Official VSL file or Vimeo/YouTube ID, thumbnail, captions (`.vtt`), running time | Section 3 | Marked placeholder on staging; removed in production |
+| Confirmation that the supplied video is the final cut for this campaign | Section 3 | The supplied cut is live on staging |
+| Optional: a written transcript of the video | Section 3 | Not included. The burned-in captions cover viewers who cannot hear the audio; a transcript would also serve screen-reader users |
 | Sign-off on the three case studies: client names, the $697,569 figure, permission to feature each client on this page | Section 6 | Shown on staging; left out of production, where the heading changes to "Built for the way your industry runs." |
 | Sign-off on the four client reviews: names, the summaries, any exact excerpts M7 would rather use | Section 7 | Shown on staging as summaries; left out of production |
 | Sign-off on the results note under the case studies | Section 6 | "These results come from full M7 engagements, not from the free health check. Every business is different, and results are not guaranteed." |
@@ -104,16 +107,16 @@ Resend was chosen as the email service because it needs only an API key. Any oth
 
 ## What has been tested, and how
 
-Everything below was run against a local build, first on 4 December 2026 and again on 7 December after the case studies and reviews went in. Nothing has been tested against a live third-party service. What was checked on the deployed staging link is listed separately.
+Everything below was run against a local build, first on 4 December 2026 and again on 7 December after the case studies and reviews went in, and once more that day with the real video and the fixed header button. Nothing has been tested against a live third-party service. What was checked on the deployed staging link is listed separately.
 
 **Automated, 22 passing and 1 skipped** (`npm run test:e2e`; Resend, the webhook receiver and the Meta Graph API replaced by a local mock). The skipped test is the client-video one: no client video is switched on, so there is nothing for it to play. It passed on 4 December against the placeholder client videos and runs again as soon as a video is switched on.
 
 - Page loads with no console errors and contacts no outside host before consent.
 - Every phone link dials `tel:+19057645664` and is tracked with its location.
 - CTA scrolls to the form, focuses the first field, is tracked.
-- Header button (desktop) and action bar (mobile) show and hide correctly; no horizontal overflow at 390px.
+- The header button stays visible on desktop at the top of the page, mid-page and at the form; the action bar on mobile shows and hides correctly; no horizontal overflow at 390px.
 - Case studies and client reviews show the supplied content: the Etlas Freight figure, the results note beneath, four reviews with no quotation marks, and the link to M7's published reviews.
-- VSL loads only on play, has controls and a default captions track, sound on; reports start, 25, 50, 75 and complete, each once. A client video reports separately and pauses the VSL (skipped for now, see above).
+- VSL loads only on play, has controls, sound on, and says captions are available; reports start, 25, 50, 75 and complete, each once. With the current video the captions are in the picture, so the test checks that no captions file is loaded; with a video that has a captions file it checks that the track is on by default (last run that way on 7 December, before the real video went in). A client video reports separately and pauses the VSL (skipped for now, see above).
 - Empty and invalid submissions show a message per field, move focus, send nothing.
 - A valid lead after accepting cookies: email sent to both recipients with reply-to set and attribution included; webhook signed correctly; one Conversions API `Lead` with hashed identifiers; one browser `Lead` with the same event ID; no personal information in any analytics call; reload does not convert again.
 - Same person again: thank-you page, no second delivery, no second conversion.
@@ -157,7 +160,8 @@ Everything below was run against a local build, first on 4 December 2026 and aga
 
 Run `npm run check:launch` first; it reports the configuration items automatically.
 
-- [ ] Official VSL, thumbnail and captions in place; `vsl.status` is `'approved'`
+- [x] Official VSL and thumbnail in place; `vsl.status` is `'approved'` (7 December)
+- [ ] M7 confirms the supplied video is the final cut
 - [ ] Sample report set to `'approved'` or `'off'`
 - [ ] Case studies and client reviews confirmed by M7 and set to `'approved'`, or left out; results note wording confirmed
 - [ ] Client videos either approved with permission, or left off

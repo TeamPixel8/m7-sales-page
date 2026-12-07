@@ -24,7 +24,7 @@ const { hideClaimCta = false } = Astro.props;
         <span class="site-header__call-number"><span class="visually-hidden">Call </span>{brand.phoneDisplay}</span>
       </a>
       {!hideClaimCta && (
-        <div class="site-header__claim" data-floating-cta>
+        <div class="site-header__claim">
           <CtaButton location="header" compact />
         </div>
       )}
@@ -128,17 +128,9 @@ const { hideClaimCta = false } = Astro.props;
       display: inline;
     }
 
-    /* The claim button stands in while no in-page CTA or the form is on screen. */
+    /* Always visible on desktop, so the header never changes as the page scrolls. */
     .site-header__claim {
       display: block;
-      transition:
-        opacity 0.2s var(--ease),
-        visibility 0.2s;
-    }
-
-    :global(body[data-floating-cta='hidden']) .site-header__claim {
-      opacity: 0;
-      visibility: hidden;
     }
   }
 </style>

@@ -1,7 +1,7 @@
 /**
- * Shows the floating call-to-action (header button on desktop, action bar on
- * small screens) only while no in-page CTA and no part of the form is visible.
- * State lives on <body data-floating-cta="visible|hidden">.
+ * Shows the action bar on small screens only while no in-page CTA and no part
+ * of the form is visible. State lives on <body data-floating-cta="visible|hidden">.
+ * The desktop header button does not use this: it is always visible.
  */
 export function initFloatingCta(): void {
   const targets = document.querySelectorAll<HTMLElement>('[data-cta-anchor], [data-form-section]');

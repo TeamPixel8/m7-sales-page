@@ -7,14 +7,15 @@
 | `src/assets/brand/m7-group-logo.png` | Header logo, sample report cover |
 | `src/assets/brand/m7-group-logo-white.png` | Footer logo |
 | `public/favicon-32.png`, `favicon-192.png`, `apple-touch-icon.png` | Site icons |
-| `src/assets/media/vsl-poster-placeholder.jpg` | **Placeholder** video thumbnail, composed from the team photograph on the m7group.ca homepage. Replace with the official VSL thumbnail. Confirm M7 is happy for this photograph to stand in on staging |
+| `public/media/m7-health-check-1080p.mp4` | M7's VSL, supplied through Pixel8 on 7 December 2026 as `M7_Health_Check_16x9_4K.mp4`. Re-encoded from the 4K master to 1080p H.264 for the web; nothing else changed. Captions are burned into the picture |
+| `src/assets/media/vsl-poster.jpg` | Video thumbnail: a frame from that video, about half a second in, with one fading caption word painted out |
 
 ## Placeholder media made for this build
 
 | File | Notes |
 | --- | --- |
-| `public/media/placeholder-video.mp4` | 20-second navy slate. No people, no claims. Replace with the official VSL |
-| `public/media/placeholder-captions.en.vtt` | Captions for the slate, so the captions path is exercised |
+| `public/media/placeholder-video.mp4` | 20-second navy slate. No people, no claims. No longer shown anywhere: it is only the stand-in source for the two client video slots, which are switched off |
+| `public/media/placeholder-captions.en.vtt` | Captions for the slate |
 
 ## Photography
 

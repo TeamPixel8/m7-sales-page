@@ -260,16 +260,15 @@ async function main() {
     await context.close();
   });
 
-  await test('floating call to action: header button on desktop, action bar on mobile, neither over the form', async () => {
+  await test('call to action stays in the header on desktop; on mobile the action bar shows away from the form', async () => {
     const desktop = await open(main.base);
     const headerCta = desktop.page.locator('header [data-cta]');
-    await desktop.page.locator('[data-cta="hero"]').scrollIntoViewIfNeeded();
-    // The button fades, so wait for the end state rather than sampling mid-transition.
-    await headerCta.waitFor({ state: 'hidden', timeout: 3000 });
-    await desktop.page.locator('.proof').scrollIntoViewIfNeeded();
-    await headerCta.waitFor({ state: 'visible', timeout: 3000 });
-    await desktop.page.locator('#claim').scrollIntoViewIfNeeded();
-    await headerCta.waitFor({ state: 'hidden', timeout: 3000 });
+    for (const target of ['[data-cta="hero"]', '.proof', '#claim']) {
+      await desktop.page.locator(target).scrollIntoViewIfNeeded();
+      await desktop.page.waitForTimeout(350);
+      assert(await headerCta.isVisible(), `header button visible with ${target} on screen`);
+      equal(await headerCta.evaluate((el) => getComputedStyle(el.parentElement).opacity), '1', `header button fully opaque with ${target} on screen`);
+    }
     await desktop.context.close();
 
     const mobile = await open(main.base, '/', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
@@ -308,7 +307,9 @@ async function main() {
   console.log('\nVideo');
   await test('VSL loads on click with controls and captions, and reports start, 25/50/75 and complete', async () => {
     const { context, page, state } = await open(main.base);
-    await page.locator('[data-video="vsl"] .video__facade').click();
+    const facade = page.locator('[data-video="vsl"] .video__facade');
+    assert(/Captions/.test(await facade.innerText()), 'play button says captions are available');
+    await facade.click();
     const video = page.locator('[data-video="vsl"] video');
     await video.waitFor();
     assert(await video.evaluate((v) => v.controls), 'native controls');
@@ -317,7 +318,12 @@ async function main() {
       const t = v.querySelector('track');
       return t ? { kind: t.kind, default: t.default, srclang: t.srclang } : null;
     });
-    assert(track && track.kind === 'captions' && track.default, `captions track ${JSON.stringify(track)}`);
+    if ((await page.locator('[data-video="vsl"]').getAttribute('data-open-captions')) === 'true') {
+      // Captions are burned into the picture: nothing to load, and a track would double them up.
+      equal(track, null, 'no caption track on a video with open captions');
+    } else {
+      assert(track && track.kind === 'captions' && track.default, `captions track ${JSON.stringify(track)}`);
+    }
     assert(state.mediaRequests > 0, 'video file requested after play');
     await page.waitForFunction(() => window.__m7Events.some((e) => e.event === 'video_start'), null, { timeout: 8000 });
     await video.evaluate((v) => (v.currentTime = v.duration * 0.8));

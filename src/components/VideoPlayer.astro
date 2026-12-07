@@ -43,7 +43,7 @@ const {
   placeholderNoteShort,
 } = Astro.props;
 
-const hasCaptions = video.provider !== 'file' || (video.captions?.length ?? 0) > 0;
+const hasCaptions = video.provider !== 'file' || Boolean(video.openCaptions) || (video.captions?.length ?? 0) > 0;
 ---
 
 <div
@@ -55,6 +55,7 @@ const hasCaptions = video.provider !== 'file' || (video.captions?.length ?? 0) >
   data-title={title}
   data-captions={JSON.stringify(video.captions ?? [])}
   data-captions-default={captionsOnByDefault ? 'on' : 'off'}
+  data-open-captions={video.openCaptions ? 'true' : undefined}
 >
   <button class="video__facade" type="button">
     {poster ? (
