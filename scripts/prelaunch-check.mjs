@@ -106,6 +106,8 @@ confirm.push(
   `${aiClips} client video(s) use an AI-generated model in place of the client. Each of those clients has agreed to their name and story being presented that way, and the script says nothing the client or M7 has not published.`,
   'The line "All videos are based on real case studies and presented by AI-generated models." is still on the page under the client videos, and the disclosure also meets the ad platforms\' rules for AI-generated people.',
   'The one-line result under each client video is approved by M7 and that client.',
+  'The captions on the four client videos were transcribed by machine. Someone has watched each video with captions on and corrected anything wrong (public/media/client-*.en.vtt).',
+  'In two client videos the AI presenter says "I\'m" followed by the client\'s name, and the Etlas Freight logo appears in one. M7 and those clients are happy with that.',
   'The results note under the client videos ("not from the free health check… not guaranteed") is worded the way M7 wants it.',
   `Consent mode is "${settings.PUBLIC_CONSENT_MODE === 'opt-out' ? 'opt-out' : 'opt-in'}". Confirm this is right for M7's privacy obligations.`,
   'Privacy policy at m7group.ca/privacy-policy/ covers this form, the Meta Pixel and analytics cookies.',

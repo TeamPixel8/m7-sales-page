@@ -76,7 +76,7 @@ const hasCaptions = video.provider !== 'file' || Boolean(video.openCaptions) || 
       </span>
     )}
     <span class="video__play" aria-hidden="true">
-      <Icon name="play" size={kind === 'vsl' ? 34 : 26} />
+      <Icon name="play" size={kind === 'vsl' ? 34 : 18} />
     </span>
     {/* The button's name is its own text: "Play video: <title>. Captions available". */}
     <span class="video__bar">
@@ -196,13 +196,30 @@ const hasCaptions = video.provider !== 'file' || Boolean(video.openCaptions) || 
       color 0.25s var(--ease);
   }
 
-  .video--testimonial .video__play {
-    width: clamp(56px, 6vw, 72px);
-  }
-
   .video__facade:hover .video__play {
     transform: translate(-50%, -50%) scale(1.06);
     background: var(--accent);
+  }
+
+  /* Client videos: the button sits in the corner, beside its label, so it never covers the speaker's face. */
+  .video--testimonial .video__play {
+    top: auto;
+    bottom: 14px;
+    left: 16px;
+    /* Above the label's shading, which would otherwise grey the button. */
+    z-index: 1;
+    width: 44px;
+    padding-left: 3px;
+    transform: none;
+  }
+
+  .video--testimonial .video__facade:hover .video__play {
+    transform: scale(1.06);
+  }
+
+  .video--testimonial .video__bar {
+    /* Clears the button and centres the label on it. */
+    padding: 44px 16px 25px 72px;
   }
 
   .video__bar {

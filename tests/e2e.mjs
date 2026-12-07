@@ -318,6 +318,16 @@ async function main() {
     const items = proof.locator('.reel__item');
     equal(await items.count(), 4, 'client videos');
     equal(await items.locator('[data-kind="testimonial"]').count(), 4, 'each one is a video player');
+    equal(await items.locator('img.video__poster').count(), 4, 'each has its thumbnail');
+    equal(await items.filter({ hasText: '0:30' }).count(), 4, 'each shows its running time');
+    equal(await proof.locator('.placeholder-tag').count(), 0, 'no placeholder marker is left on a video');
+    // The play button sits clear of the speaker's face, in the lower corner.
+    const corner = await items.first().evaluate((el) => {
+      const box = el.querySelector('.video__facade').getBoundingClientRect();
+      const play = el.querySelector('.video__play').getBoundingClientRect();
+      return play.top - box.top > box.height * 0.7 && play.right - box.left < box.width * 0.2;
+    });
+    assert(corner, 'play button is in the lower left corner of the thumbnail');
     const first = (await items.first().innerText()).replace(/\s+/g, ' ');
     assert(first.includes('Buerhan Maierdan') && first.includes('Etlas Freight'), 'the first video is the Etlas Freight case study');
     assert(first.includes('$697,569 recovered in sales tax'), 'the published figure and what it measures');
@@ -420,7 +430,23 @@ async function main() {
     await clip.locator('.video__facade').click();
     await page.waitForFunction(() => window.__m7Events.some((e) => e.event === 'video_start' && e.video_kind === 'testimonial'), null, { timeout: 8000 });
     assert(await page.locator('[data-video="vsl"] video').evaluate((v) => v.paused), 'VSL pauses when another video starts');
+    const playing = await clip.locator('video').evaluate((v) => {
+      const t = v.querySelector('track');
+      return { controls: v.controls, muted: v.muted, seconds: Math.round(v.duration), width: v.videoWidth, track: t ? { kind: t.kind, default: t.default, src: t.getAttribute('src') } : null };
+    });
+    assert(playing.controls && !playing.muted, 'client video has controls and sound');
+    equal(`${playing.width}px, ${playing.seconds}s`, '1920px, 30s', 'the supplied video is what plays');
+    assert(playing.track?.kind === 'captions' && playing.track.default && playing.track.src.endsWith('.en.vtt'), `captions are on by default ${JSON.stringify(playing.track)}`);
     await context.close();
+
+    // Every client video and its captions file is really there.
+    for (const file of ['client-etlas-freight', 'client-gotech', 'client-lotus-logistics', 'client-ivan-monrreal']) {
+      const video = await fetch(`${main.base}/media/${file}.mp4`, { headers: { Range: 'bytes=0-1023' } });
+      assert([200, 206].includes(video.status) && /video\/mp4/.test(video.headers.get('content-type') || ''), `${file}.mp4 is served as video (${video.status})`);
+      const captions = await (await fetch(`${main.base}/media/${file}.en.vtt`)).text();
+      assert(captions.startsWith('WEBVTT') && (captions.match(/-->/g) || []).length >= 8, `${file}.en.vtt is a captions file`);
+      assert(/\bM7\b/.test(captions) && !/Msevi|Atlas|Gotek|Odio|Mayardin/.test(captions), `${file}.en.vtt has the names spelled correctly`);
+    }
   });
 
   console.log('\nForm validation');

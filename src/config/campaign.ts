@@ -16,6 +16,10 @@
 import type { ImageMetadata } from 'astro';
 
 import vslPoster from '../assets/media/vsl-poster.jpg';
+import etlasPoster from '../assets/media/client-etlas-freight.jpg';
+import gotechPoster from '../assets/media/client-gotech.jpg';
+import lotusPoster from '../assets/media/client-lotus-logistics.jpg';
+import monrrealPoster from '../assets/media/client-ivan-monrreal.jpg';
 
 export type ContentStatus = 'placeholder' | 'unconfirmed' | 'approved' | 'off';
 
@@ -156,19 +160,25 @@ export const benefits = {
  * AI-generated model, not the client, so every one carries `aiModel: true`
  * and the page prints `aiNote`, which covers all of them, under the carousel.
  *
- * To add a finished video: put the MP4 in public/media/ and a 16:9 thumbnail in
- * src/assets/media/, import the thumbnail at the top of this file, then set
- * `video.src`, `poster`, `durationLabel` and change `status` from 'placeholder'
- * to 'unconfirmed' (shown on staging) or 'approved' (shown everywhere).
+ * The videos were supplied by Pixel8 on 7 December 2026 and re-encoded for the
+ * web (1080p). Each thumbnail is a frame from the first half-second of its
+ * video. The caption files were transcribed by machine with the names
+ * corrected by hand: have someone watch each video with captions on before
+ * launch.
  *
- * Names, businesses and results stay 'unconfirmed' until M7 has confirmed them
- * and the client has agreed to be featured this way.
+ * To replace one: put the MP4 in public/media/ and a 16:9 thumbnail in
+ * src/assets/media/, import the thumbnail at the top of this file, then set
+ * `video.src`, `video.captions`, `poster` and `durationLabel`.
+ *
+ * They are 'unconfirmed': shown on staging, left out of a production build.
+ * Switch each to 'approved' once M7 has confirmed the name, business and
+ * result, and the client has agreed to be featured this way.
  */
-const placeholderClip: VideoSource = {
+const clip = (file: string): VideoSource => ({
   provider: 'file',
-  src: '/media/placeholder-video.mp4',
-  captions: [{ src: '/media/placeholder-captions.en.vtt', srclang: 'en', label: 'English' }],
-};
+  src: `/media/${file}.mp4`,
+  captions: [{ src: `/media/${file}.en.vtt`, srclang: 'en', label: 'English' }],
+});
 
 export const clientVideos = {
   heading: ['Real businesses.', 'Real results.'],
@@ -183,53 +193,57 @@ export const clientVideos = {
    * `aiNote` and puts this under each video that still uses a model.
    */
   aiLabel: 'Presented by an AI-generated model',
-  /** Shown on staging only, over a video that has not been supplied yet. */
+  /** Shown on staging only, over a slot marked 'placeholder' (a video not yet supplied). */
   placeholderNote: 'Placeholder. AI video pending.',
   items: [
     {
-      status: 'placeholder',
+      status: 'unconfirmed',
       id: 'client-video-etlas',
       name: 'Buerhan Maierdan',
       detail: 'Etlas Freight',
-      // The one figure M7 publishes: m7group.ca/odoo-accounting-case-studies/
+      // The one figure M7 publishes: m7group.ca/odoo-accounting-case-studies/ (the video says "almost $700,000").
       result: '$697,569 recovered in sales tax',
       aiModel: true,
-      poster: null,
-      video: placeholderClip,
+      durationLabel: '0:30',
+      poster: etlasPoster,
+      video: clip('client-etlas-freight'),
     },
     {
-      status: 'placeholder',
+      status: 'unconfirmed',
       id: 'client-video-gotech',
       name: 'Bruno da Silva',
       // M7's site sets this in capitals ("GOTECH"). Confirm how the business writes its name.
       detail: 'GoTech',
-      // From his published review: set up correctly from the start; "our company has reached 7 figures".
+      // From his published review, and said in the video: set up correctly from the start; the company has reached seven figures.
       result: 'Set up right from the start, now a seven-figure company',
       aiModel: true,
-      poster: null,
-      video: placeholderClip,
+      durationLabel: '0:30',
+      poster: gotechPoster,
+      video: clip('client-gotech'),
     },
     {
-      status: 'placeholder',
+      status: 'unconfirmed',
       id: 'client-video-lotus',
       name: 'Anastasiia Karasevych',
       detail: 'Lotus Logistics Inc.',
-      // From the published review: "through several audits" and "maximize my tax rebates".
+      // From the published review, and said in the video: guided through several audits; tax rebates maximized.
       result: 'Through several audits, with tax rebates maximized',
       aiModel: true,
-      poster: null,
-      video: placeholderClip,
+      durationLabel: '0:30',
+      poster: lotusPoster,
+      video: clip('client-lotus-logistics'),
     },
     {
-      status: 'placeholder',
+      status: 'unconfirmed',
       id: 'client-video-monrreal',
       name: 'Ivan Monrreal',
       detail: 'Restaurant operations',
-      // From his published review: organized accounting and "much better visibility into the numbers".
+      // From his published review, and said in the video: moved to Odoo; "much better visibility into the numbers".
       result: 'Clearer numbers after moving to Odoo',
       aiModel: true,
-      poster: null,
-      video: placeholderClip,
+      durationLabel: '0:30',
+      poster: monrrealPoster,
+      video: clip('client-ivan-monrreal'),
     },
   ] as ClientVideo[],
 };
