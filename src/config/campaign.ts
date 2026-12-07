@@ -44,7 +44,7 @@ export interface ClientVideo {
   result: string;
   /**
    * True when the person on screen is an AI-generated model and not the client.
-   * The page then says so beside the video and under the carousel.
+   * The page then says so in the small print at the bottom of the section.
    */
   aiModel: boolean;
   /** Running time shown beside the play button, e.g. '0:48'. */
@@ -158,7 +158,8 @@ export const benefits = {
  * Four horizontal (16:9) videos, each based on a real client review or case
  * study that M7 publishes on m7group.ca. The person on screen is an
  * AI-generated model, not the client, so every one carries `aiModel: true`
- * and the page prints `aiNote`, which covers all of them, under the carousel.
+ * and the page prints `aiNote`, which covers all of them, in the small print
+ * at the bottom of the section.
  *
  * The videos were supplied by Pixel8 on 7 December 2026 and re-encoded for the
  * web (1080p). Each thumbnail is a frame from the first half-second of its
@@ -183,9 +184,9 @@ const clip = (file: string): VideoSource => ({
 export const clientVideos = {
   heading: ['Real businesses.', 'Real results.'],
   intro: 'See how M7 helps businesses uncover financial opportunities, improve their books and take control of their operations.',
-  /** Shown under the videos. Keeps the results from reading as typical, guaranteed or part of the free offer. */
+  /** Small print at the bottom of the section. Keeps the results from reading as typical, guaranteed or part of the free offer. */
   note: 'These results come from full M7 engagements, not from the free health check. Every business is different, and results are not guaranteed.',
-  /** Shown under the videos while every one of them uses an AI-generated model. */
+  /** Small print at the bottom of the section, shown while every video uses an AI-generated model. */
   aiNote: 'All videos are based on real case studies and presented by AI-generated models.',
   /**
    * Not shown today. If a video with the client in person is ever added

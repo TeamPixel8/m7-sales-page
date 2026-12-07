@@ -334,9 +334,14 @@ async function main() {
     equal(((await proof.locator('.reel').innerText()).match(/\$[\d,]+/g) || []).join(), '$697,569', 'only the one published figure is shown');
     for (const name of ['Bruno da Silva', 'Anastasiia Karasevych', 'Ivan Monrreal']) assert((await proof.locator('.reel').innerText()).includes(name), `${name} has a video`);
     equal(await items.filter({ hasText: /AI-generated/ }).count(), 0, 'no AI label under the individual videos');
-    const notes = await proof.locator('.proof__notes .proof__note').allInnerTexts();
-    assert(/not from the free health check/.test(notes[0]) && /not guaranteed/.test(notes[0]), 'results note sits under the videos');
-    equal(notes[1], 'All videos are based on real case studies and presented by AI-generated models.', 'one AI disclaimer, covering all the videos, follows the results note');
+    const results = await proof.locator('[data-results-note]').innerText();
+    assert(/not from the free health check/.test(results) && /not guaranteed/.test(results), 'results note is on the page');
+    equal(await proof.locator('[data-ai-note]').innerText(), 'All videos are based on real case studies and presented by AI-generated models.', 'one AI disclaimer, covering all the videos');
+    // The small print sits together at the bottom of the section: source line, results note, AI disclaimer.
+    equal((await proof.locator('.proof__notes .proof__note').evaluateAll((els) => els.map((el) => Object.keys(el.dataset)[0]))).join(), 'sourceNote,resultsNote,aiNote', 'order of the small print');
+    const below = await proof.evaluate((el) => el.querySelector('.proof__notes').getBoundingClientRect().top >= el.querySelector('.reviews').getBoundingClientRect().bottom);
+    assert(below, 'the small print comes after the client reviews');
+    equal(await proof.evaluate((el) => el.querySelector('.proof__notes').nextElementSibling), null, 'and nothing in the section follows it');
 
     // Arrows: only the one with somewhere to go is offered.
     const track = proof.locator('[data-reel-track]');
@@ -378,7 +383,7 @@ async function main() {
     const reviewText = await proof.locator('.reviews').innerText();
     assert(reviewText.includes('David Vargas') && reviewText.includes('Achilles'), 'the two clients without a video');
     assert(!/["“”]/.test(reviewText), 'review summaries are not presented as quotations');
-    const source = proof.locator('.voices .proof__note a');
+    const source = proof.locator('[data-source-note] a');
     equal(await source.getAttribute('href'), 'https://m7group.ca/odoo-accounting-case-studies/', 'reviews link to where M7 publishes them');
     await context.close();
   });
