@@ -55,7 +55,7 @@ Each unfinished item carries a `status`:
 
 `'unconfirmed'` is for real content that M7 has not yet signed off for this page, such as a review taken from m7group.ca whose client has not confirmed they are happy to be featured here.
 
-So a production build can never ship a placeholder video, an unconfirmed sample report, or a client result nobody has signed off. If no client video and no review is approved, production leaves out the whole "Real businesses. Real results." section.
+So a production build can never ship a placeholder video or a client result nobody has signed off. If no client video and no review is approved, production leaves out the whole "Real businesses. Real results." section.
 
 ### Replace the VSL
 
@@ -68,6 +68,10 @@ M7's video is in place (`public/media/m7-health-check-1080p.mp4`, thumbnail `src
 3. Set `vsl.durationLabel` (e.g. `'2:14'`) and `vsl.status: 'approved'`.
 
 The video never autoplays. Nothing from it is requested until the visitor presses play.
+
+### The report illustration
+
+The picture beside the benefits (a navy M7 cover with a summary page behind it) is drawn in `src/components/SampleReport.astro` from `benefits.sampleReport`: the cover title, date, "Prepared for" line and the three headings on the summary page. It is an illustration, not a real client's report, so the body text is drawn as plain lines and it carries no figures. Keep it that way. Set `status: 'off'` to remove it; the layout closes up.
 
 ### Client videos and client reviews
 

@@ -116,7 +116,7 @@ export const benefits = {
     {
       icon: 'savings',
       title: 'Find potential tax savings',
-      body: 'We look at your year so far for deductions, credits and timing moves you can still make before December 31.',
+      body: 'We look at your year so far for deductions, credits and timing moves you can still make before December\u00a031.',
     },
     {
       icon: 'gaps',
@@ -130,15 +130,21 @@ export const benefits = {
     },
   ],
   /**
-   * The sample report visual. Only switch to 'approved' once M7 confirms a
-   * written report is part of the offer. 'off' removes it; the layout closes up.
+   * The report illustration beside the benefits: a cover and a summary page.
+   * It is a drawing, not a real client's report. No real sample will be
+   * supplied (Pixel8, 7 December 2026), so this is the finished visual.
+   * The body text is drawn as plain lines and it shows no figures; keep it
+   * that way. 'off' removes it and the layout closes up.
    */
   sampleReport: {
-    status: 'placeholder' as ContentStatus,
+    status: 'approved' as ContentStatus,
     title: 'Year-End Financial Health Check',
-    kicker: 'Sample report',
-    contents: ['Tax position', 'Bookkeeping review', 'Action plan'],
-    placeholderNote: 'Sample report shown pending M7 confirmation that a report is part of the offer.',
+    /** The title as it breaks on the cover. */
+    titleLines: ['Year-End', 'Financial', 'Health Check'],
+    date: 'December 2026',
+    preparedFor: 'Your business',
+    /** Headings on the summary page. They mirror the three benefits. */
+    sections: ['Tax position', 'Bookkeeping review', 'Action plan'],
   },
 };
 

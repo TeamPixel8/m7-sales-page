@@ -52,7 +52,7 @@ if (statusOf(vsl) === 'approved') {
 
 const benefits = block('benefits');
 const report = benefits.slice(benefits.indexOf('sampleReport'));
-check(statusOf(report) !== 'placeholder', blockers, 'Sample report is unconfirmed. Set benefits.sampleReport.status to \'approved\' if M7 confirms a report is part of the offer, or \'off\' to remove it.', `Sample report decided (${statusOf(report)})`);
+check(statusOf(report) !== 'placeholder', blockers, 'The report illustration is still marked as a placeholder. Set benefits.sampleReport.status to \'approved\' to keep it or \'off\' to remove it.', `Report illustration decided (${statusOf(report)})`);
 
 const statuses = (text) => [...text.matchAll(/status:\s*'(\w+)'/g)].map((m) => m[1]);
 const count = (list, value) => list.filter((s) => s === value).length;
@@ -101,6 +101,7 @@ confirm.push(
   'Offer scope: what the free health check includes, who delivers it, and that "No cost. No obligation." is accurate.',
   'Supporting copy written for this build (benefit descriptions, closing paragraph, thank-you page steps) is approved by M7.',
   'Response time: the thank-you page promises contact but no timeframe. Add one only if M7 commits to it.',
+  'Section 5 shows a drawn report (cover and summary page). M7 is happy for the health check to be pictured as ending with something written. If it does not, set benefits.sampleReport.status to \'off\'.',
   'Every client video and client review has the client\'s permission on file, and names and figures match what M7 publishes.',
   `${aiClips} client video(s) use an AI-generated model in place of the client. Each of those clients has agreed to their name and story being presented that way, and the script says nothing the client or M7 has not published.`,
   'The "Presented by an AI-generated model" label and the line "Based on a real case study. AI-generated model." are both still on the page, and the disclosure also meets the ad platforms\' rules for AI-generated people.',

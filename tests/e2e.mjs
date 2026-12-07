@@ -283,6 +283,35 @@ async function main() {
     await mobile.context.close();
   });
 
+  await test('report illustration shows the cover and section headings, with no figures and no placeholder marker', async () => {
+    const { context, page } = await open(main.base);
+    const report = page.locator('.report');
+    await report.scrollIntoViewIfNeeded();
+    const cover = (await report.locator('.sheet--cover').innerText()).replace(/\s+/g, ' ');
+    assert(cover.includes('Year-End Financial Health Check') && cover.includes('Prepared for Your business'), `cover reads "${cover}"`);
+    equal((await report.locator('.block__title').allInnerTexts()).join(' / '), 'Tax position / Bookkeeping review / Action plan', 'summary page headings');
+    const drawn = (await report.locator('.report__stage').innerText()).replace('December 2026', '');
+    assert(!/[\d$%]/.test(drawn), 'the drawing shows no numbers or amounts');
+    equal(await report.locator('.placeholder-tag').count(), 0, 'no placeholder marker');
+    equal(await report.locator('.report__stage').getAttribute('aria-hidden'), 'true', 'the drawing is hidden from screen readers');
+    assert(/^Illustration of/.test((await report.locator('figcaption').innerText()).trim()), 'and described to them as an illustration');
+    // Text stays on its sheet (the cover's slash runs off the corner on purpose and is clipped).
+    const fits = (el) =>
+      [...el.querySelectorAll('.sheet--cover, .sheet--page')].every((sheet) =>
+        [...sheet.querySelectorAll('.cover__logo, .cover__text, .cover__title span, .cover__for, .block, .block__title')].every(
+          (item) => item.scrollWidth <= item.clientWidth + 1 && item.offsetLeft >= 0 && item.offsetLeft + item.offsetWidth <= sheet.clientWidth + 1 && item.offsetTop + item.offsetHeight <= sheet.clientHeight + 1,
+        ),
+      );
+    assert(await report.evaluate(fits), 'cover and page text fit on their sheets at 1440');
+    await context.close();
+
+    const mobile = await open(main.base, '/', { viewport: { width: 390, height: 844 } });
+    const small = mobile.page.locator('.report');
+    await small.scrollIntoViewIfNeeded();
+    assert(await small.evaluate(fits), 'cover and page text fit on their sheets at 390');
+    await mobile.context.close();
+  });
+
   await test('client videos sit in a carousel with the results note and the AI-model disclosure', async () => {
     const { context, page } = await open(main.base);
     const proof = page.locator('section.proof');

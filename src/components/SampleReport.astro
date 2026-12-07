@@ -1,141 +1,259 @@
 ---
 /**
- * Sample report visual. Drawn in HTML so it stays sharp and editable.
- * Swap for a photograph or export of the real report by replacing the
- * contents of `.report__sheets` with an <Image />.
- * Controlled by `benefits.sampleReport.status` in src/config/campaign.ts.
+ * The report illustration beside the benefits: an M7 cover with a summary page
+ * behind it. It is a drawing, not a real client's report. The page shows the
+ * three section headings and nothing else that can be read: body text is drawn
+ * as plain lines and there are no figures.
+ *
+ * Drawn in HTML so it stays sharp at any size. Every measurement is a share of
+ * the stage width (cqi), so the whole drawing scales as one piece.
+ * Controlled by `benefits.sampleReport` in src/config/campaign.ts.
  */
 import { Image } from 'astro:assets';
-import logo from '../assets/brand/m7-group-logo.png';
-import { benefits, brand } from '../config/campaign';
-import { isStaging } from '../config/site';
+import logo from '../assets/brand/m7-group-logo-white.png';
+import SlashMark from './SlashMark.astro';
+import { benefits } from '../config/campaign';
 
 const report = benefits.sampleReport;
+// Stand-in body text: line lengths as a share of the column.
+const PARAGRAPHS = [
+  [100, 88, 61],
+  [94, 100, 47],
+];
+const STEPS = [78, 92, 58];
+const last = report.sections.length - 1;
 ---
 
 <figure class="report">
-  <div class="report__sheets" aria-hidden="true">
-    <div class="report__sheet report__sheet--back">
-      <ol class="report__contents">
-        {report.contents.map((line, i) => (
-          <li>
-            <span>{String(i + 1).padStart(2, '0')}</span>
-            {line}
-          </li>
-        ))}
-      </ol>
+  <div class="report__stage" aria-hidden="true">
+    <div class="sheet sheet--back"></div>
+
+    <div class="sheet sheet--page">
+      {report.sections.map((title, i) => (
+        <div class="block">
+          <p class="block__title">{title}</p>
+          {i < last
+            ? PARAGRAPHS[i % PARAGRAPHS.length].map((width) => <span class="line" style={`width:${width}%`} />)
+            : STEPS.map((width, n) => (
+                <span class="step">
+                  <svg class:list={['step__mark', n === 0 && 'step__mark--done']} viewBox="0 0 12 12" focusable="false">
+                    <circle cx="6" cy="6" r="5.25" />
+                    {n === 0 && <path d="M3.6 6.2l1.7 1.7 3.2-3.6" />}
+                  </svg>
+                  <span class="line" style={`width:${width}%`} />
+                </span>
+              ))}
+        </div>
+      ))}
     </div>
-    <div class="report__sheet report__sheet--cover">
-      <Image src={logo} alt="" height={22} width={Math.round((logo.width / logo.height) * 22)} densities={[1, 2, 3]} loading="lazy" />
-      <div>
-        <p class="report__kicker">{report.kicker}</p>
-        <p class="report__title">{report.title}</p>
+
+    <div class="sheet sheet--cover">
+      <SlashMark class="cover__slash" tone="rgb(255 255 255 / 0.09)" />
+      <Image src={logo} alt="" height={24} width={Math.round((logo.width / logo.height) * 24)} densities={[1, 2, 3]} loading="lazy" class="cover__logo" />
+      <div class="cover__text">
+        <p class="cover__date">{report.date}</p>
+        <p class="cover__title">
+          {report.titleLines.map((line) => (
+            <span>{line}</span>
+          ))}
+        </p>
       </div>
-      <p class="report__foot">Prepared by {brand.name}</p>
+      <p class="cover__for">
+        Prepared for
+        <strong>{report.preparedFor}</strong>
+      </p>
     </div>
   </div>
-  <figcaption class="visually-hidden">{report.kicker}: {report.title}</figcaption>
-  {isStaging && report.status === 'placeholder' && <span class="placeholder-tag report__tag">{report.placeholderNote}</span>}
+  <figcaption class="visually-hidden">
+    Illustration of a {report.title} summary, with sections for {report.sections.join(', ').toLowerCase()}.
+  </figcaption>
 </figure>
 
 <style>
   .report {
-    position: relative;
     display: grid;
-    gap: 16px;
-    justify-items: start;
-    padding: clamp(24px, 4vw, 40px);
+    justify-items: center;
+    overflow: hidden;
     border-radius: var(--radius-media);
     background: var(--m7-tint);
+  }
+
+  .report__stage {
+    position: relative;
+    width: min(100%, 520px);
+    aspect-ratio: 5 / 4;
     container-type: inline-size;
   }
 
-  /* Stacked layouts: centre the sheets in the full-width panel. */
-  @media (max-width: 1023px) {
-    .report {
-      justify-items: center;
-    }
-  }
-
-  .report__sheets {
-    position: relative;
-    width: min(100%, 440px);
-    aspect-ratio: 440 / 326;
-  }
-
-  .report__sheet {
+  /* --- Paper ----------------------------------------------------------------- */
+  .sheet {
     position: absolute;
-    top: 0;
-    width: 53%;
     aspect-ratio: 8.5 / 11;
+    border-radius: 0.5cqi;
     background: #fff;
-    border-radius: 3px;
+    /* A tight contact shadow and a soft one from further off. */
     box-shadow:
-      0 0 0 1px rgb(19 35 72 / 0.08),
-      0 18px 36px -18px rgb(19 35 72 / 0.35);
+      0 0 0 1px rgb(19 35 72 / 0.06),
+      0 0.4cqi 0.8cqi rgb(19 35 72 / 0.07),
+      0 3.2cqi 5cqi -2.4cqi rgb(19 35 72 / 0.32);
   }
 
-  .report__sheet--cover {
-    left: 0;
+  .sheet--back {
+    top: 13.5%;
+    left: 48%;
+    width: 45%;
+    transform: rotate(7deg);
+  }
+
+  .sheet--page {
+    top: 12.5%;
+    left: 46%;
+    width: 46.5%;
+    /* The left padding clears the cover, which lies over this edge. */
+    padding: 5.6cqi 4cqi 0 13.6cqi;
+    transform: rotate(3deg);
+  }
+
+  .sheet--cover {
+    top: 9%;
+    left: 5.5%;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 9% 8%;
-    border-top: 5px solid var(--m7-navy);
+    width: 48%;
+    padding: 5cqi 4.6cqi 4.8cqi;
+    overflow: hidden;
+    background: var(--m7-navy);
+    color: #fff;
+    box-shadow:
+      0 0.4cqi 0.8cqi rgb(12 24 51 / 0.14),
+      0 3.6cqi 5.6cqi -2.4cqi rgb(12 24 51 / 0.55);
+    transform: rotate(-3deg);
   }
 
-  .report__sheet--cover :global(img) {
-    width: auto;
-    height: clamp(14px, 5cqi, 22px);
+  /* --- Cover ----------------------------------------------------------------- */
+  /* The slash from the logo, large, running off the top corner. */
+  .sheet--cover :global(.cover__slash) {
+    position: absolute;
+    top: -10%;
+    right: -9%;
+    height: 57%;
+  }
+
+  .sheet--cover :global(.cover__logo) {
+    position: relative;
     align-self: flex-start;
+    width: auto;
+    height: 4.4cqi;
   }
 
-  .report__sheet--back {
-    right: 0;
-    top: 7%;
-    display: flex;
-    align-items: flex-start;
-    padding: 9% 7% 9% 13%;
+  .cover__text {
+    position: relative;
+    margin-top: auto;
   }
 
-  .report__kicker {
-    margin-bottom: 0.5em;
-    color: var(--ink-muted);
-    font-size: clamp(9px, 2.9cqi, 12px);
-    font-weight: 600;
-  }
-
-  .report__title {
-    color: var(--ink);
-    font-size: clamp(14px, 5.2cqi, 22px);
-    font-weight: 700;
-    line-height: 1.08;
-    letter-spacing: -0.03em;
-  }
-
-  .report__foot {
-    color: var(--ink-muted);
-    font-size: clamp(8px, 2.5cqi, 11px);
-  }
-
-  .report__contents {
-    width: 100%;
-    color: var(--ink);
-    font-size: clamp(9px, 3cqi, 13px);
-    font-weight: 600;
+  .cover__date {
+    margin-bottom: 1.5cqi;
+    color: rgb(255 255 255 / 0.72);
+    font-size: 2.3cqi;
+    font-weight: 500;
     line-height: 1.2;
   }
 
-  .report__contents li {
-    display: flex;
-    gap: 0.8em;
-    padding-block: 0.85em;
-    border-bottom: 1px solid var(--m7-line);
+  .cover__title span {
+    display: block;
+    white-space: nowrap;
   }
 
-  .report__contents span {
-    color: var(--ink-muted);
-    font-weight: 500;
-    font-variant-numeric: tabular-nums;
+  .cover__title {
+    font-size: 5.5cqi;
+    font-weight: 700;
+    line-height: 1.06;
+    letter-spacing: -0.034em;
+  }
+
+  .cover__for {
+    position: relative;
+    margin-top: 5cqi;
+    padding-top: 2.4cqi;
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+    color: rgb(255 255 255 / 0.62);
+    font-size: 2cqi;
+    line-height: 1.3;
+  }
+
+  .cover__for strong {
+    display: block;
+    color: #fff;
+    font-size: 2.5cqi;
+    font-weight: 600;
+  }
+
+  /* --- Summary page ---------------------------------------------------------- */
+  .block {
+    padding-bottom: 3.6cqi;
+  }
+
+  .block + .block {
+    padding-top: 3.4cqi;
+    border-top: 1px solid var(--m7-line);
+  }
+
+  .block__title {
+    margin-bottom: 2.2cqi;
+    color: var(--ink);
+    font-size: 2.6cqi;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  /* Body text, drawn as lines so nothing invented can be read. */
+  .line {
+    display: block;
+    height: 0.72cqi;
+    border-radius: 0.36cqi;
+    background: rgb(19 35 72 / 0.15);
+  }
+
+  .line + .line {
+    margin-top: 1.5cqi;
+  }
+
+  .step {
+    display: flex;
+    gap: 1.6cqi;
+    align-items: center;
+  }
+
+  .step + .step {
+    margin-top: 1.9cqi;
+  }
+
+  .step .line {
+    flex: none;
+    /* Width is a share of the room left beside the mark. */
+    max-width: calc(100% - 4.4cqi);
+  }
+
+  .step__mark {
+    flex: none;
+    width: 2.8cqi;
+    height: 2.8cqi;
+    fill: none;
+    stroke: rgb(19 35 72 / 0.32);
+    stroke-width: 1.1;
+  }
+
+  .step__mark--done circle {
+    fill: var(--m7-orange);
+    stroke: var(--m7-orange);
+  }
+
+  .step__mark--done path {
+    stroke: #fff;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
 </style>
