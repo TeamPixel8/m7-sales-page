@@ -77,9 +77,11 @@ check(/^https:\/\//.test(settings.PUBLIC_SITE_URL || ''), blockers, 'PUBLIC_SITE
 // --- Lead delivery ----------------------------------------------------------------
 const email = has('RESEND_API_KEY') && has('LEAD_NOTIFY_FROM');
 const webhook = has('LEAD_WEBHOOK_URL');
+const formspree = has('FORMSPREE_FORM_ID') || /DEFAULT_FORMSPREE_FORM\s*=\s*'[^']+'/.test(read('src/lib/server/sinks.ts'));
 const web3forms = has('WEB3FORMS_ACCESS_KEY');
-check(email || webhook || web3forms, blockers, 'No lead delivery is configured. Simplest: get a Web3Forms access key for sales@m7tax.com at web3forms.com and set WEB3FORMS_ACCESS_KEY. (Or RESEND_API_KEY + LEAD_NOTIFY_FROM, or LEAD_WEBHOOK_URL.) Until then the form tells visitors to call instead.', `Lead delivery configured (${[email && 'email', webhook && 'webhook', web3forms && 'Web3Forms'].filter(Boolean).join(' + ')})`);
-if (web3forms && !email) passed.push('Inquiries go to the inbox the Web3Forms access key was issued to');
+check(email || webhook || formspree || web3forms, blockers, 'No lead delivery is configured. Create a Formspree form that emails sales@m7tax.com and set FORMSPREE_FORM_ID (or DEFAULT_FORMSPREE_FORM in src/lib/server/sinks.ts). Other routes: WEB3FORMS_ACCESS_KEY, RESEND_API_KEY + LEAD_NOTIFY_FROM, or LEAD_WEBHOOK_URL. Until then the form tells visitors to call instead.', `Lead delivery configured (${[email && 'email', webhook && 'webhook', formspree && 'Formspree', !formspree && web3forms && 'Web3Forms'].filter(Boolean).join(' + ')})`);
+if (formspree && !email) passed.push('Inquiries go to the inbox set on the Formspree form');
+else if (web3forms && !email) passed.push('Inquiries go to the inbox the Web3Forms access key was issued to');
 if (has('RESEND_API_KEY') && !email) blockers.push('RESEND_API_KEY is set but LEAD_NOTIFY_FROM is missing, so no email will be sent.');
 if (email) {
   const recipients = (settings.LEAD_NOTIFY_TO || '').split(',').map((v) => v.trim()).filter(Boolean);
@@ -114,7 +116,8 @@ confirm.push(
   `Consent mode is "${settings.PUBLIC_CONSENT_MODE === 'opt-out' ? 'opt-out' : 'opt-in'}". Confirm this is right for M7's privacy obligations.`,
   'Privacy policy at m7group.ca/privacy-policy/ covers this form, the Meta Pixel and analytics cookies.',
   'A real test lead has been submitted on the live URL and has arrived at sales@m7tax.com.',
-  'If Web3Forms is the delivery route: the access key was issued to sales@m7tax.com (not a personal inbox), its emails are not landing in spam, and 250 submissions a month is enough for the campaign.',
+  'If Formspree is the delivery route: the form emails sales@m7tax.com (confirmed in the Formspree dashboard, not only a personal inbox), CAPTCHA is off for the form, it is restricted to the live domain, its emails are not landing in spam, and the plan\'s monthly submission limit (50 on the free plan) is enough for the campaign.',
+  'If Web3Forms is the delivery route instead: the access key was issued to sales@m7tax.com, its emails are not landing in spam, and 250 submissions a month is enough.',
   'A test Lead event has been seen in Meta Events Manager (browser and server, de-duplicated) and in GA4.',
 );
 

@@ -6,7 +6,7 @@
  * thank-you page on nothing less.
  *
  *   200 { ok: true, id, eventId, duplicate? }
- *   202 { code: 'relay', relay, receipt }  checked, but the browser must send it (Web3Forms)
+ *   202 { code: 'relay', relay, receipt }  checked, but the browser must send it (Formspree, Web3Forms)
  *   400 bad request   403 wrong origin or bad receipt   413 too large
  *   422 { ok: false, errors }             validation failed
  *   429 too many requests
@@ -166,7 +166,7 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const reportConversion = () => sendMetaLead(lead, { ip: ip === 'unknown' ? '' : ip, userAgent, fbp: meta.fbp, fbc: meta.fbc });
 
   if (confirming) {
-    // The browser sent this lead through Web3Forms and was told it arrived.
+    // The browser sent this lead through the form service and was told it arrived.
     rememberDelivered(duplicateKeys, id);
     log('info', { id, outcome: 'delivered', sinks: { browser: 'delivered' }, capi: await reportConversion() });
     return respond(200, { ok: true, id, eventId: id });
@@ -178,8 +178,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
 
   if (!delivered) {
     const configured = results.some((r) => r.status !== 'not_configured');
-    // No channel on the server took the lead. With Web3Forms set up, the visitor's
-    // browser sends it instead and shows the thank-you page only if that works.
+    // No channel on the server took the lead. With Formspree or Web3Forms set up, the
+    // visitor's browser sends it instead and shows the thank-you page only if that works.
     const relay = isForm ? undefined : browserRelay(lead);
     if (relay) {
       log(configured ? 'error' : 'info', { id, outcome: 'handed_to_browser', sinks: outcome });

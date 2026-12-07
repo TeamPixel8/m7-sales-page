@@ -10,9 +10,10 @@
  *   file     Appends to a local file. For development and Node hosts with a
  *            persistent disk only. Needs LEAD_FILE_STORE.
  *
- * If none of those takes the lead, Web3Forms can (see browserRelay below): it
- * forwards the form straight to the inbox its access key belongs to, with no
- * account or sending domain to set up. Needs WEB3FORMS_ACCESS_KEY.
+ * If none of those takes the lead, a form-to-email service can (see
+ * browserRelay below): Formspree (FORMSPREE_FORM_ID) or Web3Forms
+ * (WEB3FORMS_ACCESS_KEY). Both forward the form straight to an inbox with no
+ * sending domain to set up, and both expect it to come from the visitor's browser.
  */
 import { env, envList } from './env';
 import { escapeHtml, type Lead } from './lead';
@@ -28,6 +29,13 @@ const TIMEOUT_MS = 8000;
 
 /** Where inquiries go when LEAD_NOTIFY_TO is not set. Server-side only. */
 export const DEFAULT_NOTIFY_TO = ['sales@m7tax.com'];
+
+/**
+ * The Formspree form inquiries go to when FORMSPREE_FORM_ID is not set: the
+ * letters after formspree.io/f/. It is the form's public address, not a secret.
+ * Which inbox it emails is set in the Formspree dashboard.
+ */
+export const DEFAULT_FORMSPREE_FORM = '';
 
 /** POST with one retry on a network error or 5xx response. */
 async function post(url: string, init: RequestInit): Promise<Response> {
@@ -165,31 +173,52 @@ export interface BrowserRelay {
   body: Record<string, string>;
 }
 
+/** Accepts the form's id or its whole address, e.g. "xayzqwer" or "https://formspree.io/f/xayzqwer". */
+function formspreeUrl(): string | undefined {
+  const form = env('FORMSPREE_FORM_ID') || DEFAULT_FORMSPREE_FORM;
+  const id = form.trim().replace(/\/+$/, '').split('/').pop() || '';
+  if (!/^[A-Za-z0-9]{4,40}$/.test(id)) return undefined;
+  return `${(env('FORMSPREE_API_URL') || 'https://formspree.io/f').replace(/\/+$/, '')}/${id}`;
+}
+
 /**
- * Web3Forms (https://web3forms.com) emails each submission to the inbox its
- * access key was issued to. Its free plan only accepts posts from a browser,
- * so the lead endpoint checks the lead and then gives the browser this to send.
- * The access key is public by design: it can only send mail to that one inbox.
+ * Formspree (https://formspree.io) and Web3Forms (https://web3forms.com) email
+ * each submission to an inbox and are built to be posted to from a web page.
+ * So the lead endpoint checks the lead, then gives the visitor's browser this
+ * to send. The form id and the access key are public by design: all either
+ * can do is deliver a form to that one inbox.
+ *
+ * Both use `email` as the reply-to address, so a reply reaches the lead.
  */
 export function browserRelay(lead: Lead): BrowserRelay | undefined {
+  const details = { Received: formatReceived(lead.receivedAt), ...lead.attribution, Reference: lead.id };
+
+  const formspree = formspreeUrl();
+  if (formspree) {
+    return {
+      url: formspree,
+      // `subject`, `name`, `email`, `company` and `phone` are names Formspree gives a meaning to.
+      body: { subject: subjectFor(lead), name: lead.fullName, email: lead.email, company: lead.businessName, phone: lead.phoneE164, ...details },
+    };
+  }
+
   const key = env('WEB3FORMS_ACCESS_KEY');
-  if (!key) return undefined;
-  return {
-    url: env('WEB3FORMS_API_URL') || 'https://api.web3forms.com/submit',
-    body: {
-      access_key: key,
-      subject: subjectFor(lead),
-      from_name: 'M7 health check page',
-      // Web3Forms uses `email` as the reply-to address, so a reply reaches the lead.
-      name: lead.fullName,
-      email: lead.email,
-      Business: lead.businessName,
-      Phone: lead.phoneE164,
-      Received: formatReceived(lead.receivedAt),
-      ...lead.attribution,
-      Reference: lead.id,
-    },
-  };
+  if (key) {
+    return {
+      url: env('WEB3FORMS_API_URL') || 'https://api.web3forms.com/submit',
+      body: {
+        access_key: key,
+        subject: subjectFor(lead),
+        from_name: 'M7 health check page',
+        name: lead.fullName,
+        email: lead.email,
+        Business: lead.businessName,
+        Phone: lead.phoneE164,
+        ...details,
+      },
+    };
+  }
+  return undefined;
 }
 
 export async function deliverLead(lead: Lead): Promise<SinkResult[]> {

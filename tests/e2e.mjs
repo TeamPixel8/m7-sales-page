@@ -4,9 +4,9 @@
  *   npm run test:e2e            build a test copy, then run everything
  *   npm run test:e2e -- --no-build   reuse the last test build
  *
- * Nothing here talks to a real service. Resend, Web3Forms, the lead webhook
- * and the Meta Conversions API are replaced by a local mock (see
- * RESEND_API_URL, WEB3FORMS_API_URL, LEAD_WEBHOOK_URL and META_GRAPH_URL), and
+ * Nothing here talks to a real service. Resend, Formspree, Web3Forms, the lead
+ * webhook and the Meta Conversions API are replaced by a local mock (see
+ * RESEND_API_URL, FORMSPREE_API_URL, WEB3FORMS_API_URL, LEAD_WEBHOOK_URL and META_GRAPH_URL), and
  * the browser is blocked from reaching any outside host. Tag IDs and keys used
  * are dummies.
  *
@@ -28,6 +28,7 @@ const PIXEL_ID = '1234567890';
 const GA4_ID = 'G-TEST000000';
 const WEBHOOK_SECRET = 'test-webhook-secret';
 const WEB3FORMS_KEY = '0f0f0f0f-test-4000-8000-web3formskey';
+const FORMSPREE_FORM = 'xtestform1';
 const PHONE_HREF = 'tel:+19057645664';
 
 let chromium;
@@ -70,7 +71,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // --- Mock upstream services ---------------------------------------------------
 const mock = { emails: [], hooks: [], capi: [], relays: [], failEmail: false, failHook: false, failRelay: false };
-// Web3Forms is called from the page, which is on another port, so the mock answers as a cross-origin API.
+// Formspree and Web3Forms are called from the page, which is on another port, so the mock answers as a cross-origin API.
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Accept', 'Access-Control-Allow-Methods': 'POST, OPTIONS' };
 const mockServer = createServer((req, res) => {
   let body = '';
@@ -82,9 +83,15 @@ const mockServer = createServer((req, res) => {
       res.writeHead(status, { 'Content-Type': 'application/json', ...CORS });
       res.end(JSON.stringify(payload));
     };
+    if (req.url === `/formspree/f/${FORMSPREE_FORM}`) {
+      // The message repeats what was typed, to prove the page never logs a service's free text.
+      if (mock.failRelay) return send(422, { error: `mock failure for ${record.body?.email}`, errors: [{ code: 'MOCK_FAILURE', message: `mock failure for ${record.body?.email}` }] });
+      mock.relays.push({ ...record, url: req.url });
+      return send(200, { ok: true, next: '/thanks' });
+    }
     if (req.url === '/web3forms/submit') {
       if (mock.failRelay) return send(400, { success: false, message: 'mock failure' });
-      mock.relays.push(record);
+      mock.relays.push({ ...record, url: req.url });
       return send(200, { success: true, message: 'Email sent successfully!' });
     }
     if (req.url === '/resend/emails') {
@@ -229,17 +236,15 @@ async function main() {
   const bare = await startSite(4392, {});
   // LEAD_NOTIFY_TO is left unset on the main site, so inquiries go to the default inbox.
   const abuse = await startSite(4393, { ...deliveryEnv, LEAD_NOTIFY_TO: 'first@example.com, second@example.com' });
-  // No email service or webhook on the server: the visitor's browser sends the lead through Web3Forms.
-  const relayEnv = {
-    WEB3FORMS_ACCESS_KEY: WEB3FORMS_KEY,
-    WEB3FORMS_API_URL: `http://127.0.0.1:${MOCK_PORT}/web3forms/submit`,
-    PUBLIC_META_PIXEL_ID: PIXEL_ID,
-    META_CAPI_TOKEN: 'capi_test_token',
-    META_GRAPH_URL: `http://127.0.0.1:${MOCK_PORT}/graph`,
-  };
-  const relayed = await startSite(4394, relayEnv);
-  // A second instance for direct API calls, so they do not use up the first one's rate limit.
-  const relayedApi = await startSite(4395, relayEnv);
+  // No email service or webhook on the server: the visitor's browser sends the lead through a form service.
+  const capiEnv = { PUBLIC_META_PIXEL_ID: PIXEL_ID, META_CAPI_TOKEN: 'capi_test_token', META_GRAPH_URL: `http://127.0.0.1:${MOCK_PORT}/graph` };
+  // The form's whole address is given, the way it is copied from the Formspree dashboard.
+  const formspreeEnv = { FORMSPREE_FORM_ID: `https://formspree.io/f/${FORMSPREE_FORM}`, FORMSPREE_API_URL: `http://127.0.0.1:${MOCK_PORT}/formspree/f` };
+  const web3formsEnv = { WEB3FORMS_ACCESS_KEY: WEB3FORMS_KEY, WEB3FORMS_API_URL: `http://127.0.0.1:${MOCK_PORT}/web3forms/submit` };
+  const relayed = await startSite(4394, { ...capiEnv, ...formspreeEnv });
+  // Separate instances for direct API calls, so they do not use up the first one's rate limit.
+  const relayedApi = await startSite(4395, { ...capiEnv, ...web3formsEnv });
+  const relayedBoth = await startSite(4396, { ...formspreeEnv, ...web3formsEnv });
   browser = await chromium.launch();
 
   console.log('\nPage');
@@ -634,29 +639,30 @@ async function main() {
     }
   });
 
-  console.log('\nWeb3Forms (the browser sends the lead)');
+  console.log('\nFormspree and Web3Forms (the browser sends the lead)');
   const LEAD_F = { fullName: 'Finley Relay', businessName: 'Relay Freight Co', email: 'finley.relay@example.com', phone: '(905) 555-0166' };
   const LEAD_G = { fullName: 'Gray Refused', businessName: 'Refused Imports', email: 'gray.refused@example.com', phone: '416-555-0188' };
 
-  await test('the lead reaches Web3Forms from the browser, then the thank-you page shows and the conversion is reported once', async () => {
+  await test('the lead reaches Formspree from the browser, then the thank-you page shows and the conversion is reported once', async () => {
     const capiBefore = mock.capi.length;
     const emailsAndHooks = mock.emails.length + mock.hooks.length;
     const { context, page, state } = await open(relayed.base, '/?utm_source=facebook&utm_campaign=dec2026_health_check');
-    assert(!(await page.content()).includes(WEB3FORMS_KEY), 'the access key is not in the page before a lead is sent');
+    assert(!(await page.content()).includes(FORMSPREE_FORM), 'the form id is not in the page before a lead is sent');
     await page.locator('[data-consent-accept]').click();
     await fillLead(page, LEAD_F);
     await page.locator('[data-submit]').click();
     await page.waitForURL('**/thank-you/');
     await page.waitForFunction(() => (window.__m7Events || []).some((e) => e.event === 'generate_lead'));
 
-    equal(mock.relays.length, 1, 'Web3Forms submissions');
+    equal(mock.relays.length, 1, 'Formspree submissions');
     const sent = mock.relays[0];
+    equal(sent.url, `/formspree/f/${FORMSPREE_FORM}`, 'posted to the form');
     assert(String(sent.headers.origin || '').startsWith('http://127.0.0.1:4394'), 'sent by the page, not by the server');
-    equal(sent.body.access_key, WEB3FORMS_KEY, 'access key');
+    assert(String(sent.headers.accept || '').includes('application/json'), 'asks Formspree for a JSON answer');
     equal(sent.body.name, LEAD_F.fullName, 'name');
-    equal(sent.body.email, LEAD_F.email, 'email, which Web3Forms uses as reply-to');
-    equal(sent.body.Business, LEAD_F.businessName, 'business');
-    equal(sent.body.Phone, '+19055550166', 'phone normalised');
+    equal(sent.body.email, LEAD_F.email, 'email, which Formspree uses as reply-to');
+    equal(sent.body.company, LEAD_F.businessName, 'business');
+    equal(sent.body.phone, '+19055550166', 'phone normalised');
     equal(sent.body.subject, `New health check lead: ${LEAD_F.businessName} (${LEAD_F.fullName})`, 'subject');
     equal(sent.body.utm_campaign, 'dec2026_health_check', 'attribution travels with the lead');
     assert(/^[0-9a-f-]{36}$/.test(sent.body.Reference), 'reference id');
@@ -678,14 +684,16 @@ async function main() {
     const again = await postJson(relayed.base, apiBody(LEAD_F));
     equal(again.status, 200, 'repeat status');
     equal((await again.json()).duplicate, true, 'repeat is a duplicate');
-    equal(mock.relays.length, 1, 'no second Web3Forms submission');
+    equal(mock.relays.length, 1, 'no second Formspree submission');
   });
 
-  await test('Web3Forms refusing the lead shows the error and no conversion; trying again sends it once', async () => {
+  await test('Formspree refusing the lead shows the error and no conversion; trying again sends it once', async () => {
     mock.failRelay = true;
     const relaysBefore = mock.relays.length;
     const capiBefore = mock.capi.length;
     const { context, page } = await open(relayed.base);
+    const consoleLines = [];
+    page.on('console', (m) => consoleLines.push(m.text()));
     await page.locator('[data-consent-accept]').click();
     await fillLead(page, LEAD_G);
     await page.locator('[data-submit]').click();
@@ -696,6 +704,8 @@ async function main() {
     equal(await page.evaluate(() => sessionStorage.getItem('m7_lead_v1')), null, 'no conversion marker stored');
     await sleep(400);
     equal(mock.capi.length, capiBefore, 'no conversion reported for a lead that did not arrive');
+    assert(consoleLines.some((line) => line.includes('answered 422 MOCK_FAILURE')), `the reason is in the console for whoever sets the form up: ${consoleLines.join(' | ')}`);
+    assert(!consoleLines.join(' ').includes(LEAD_G.email), 'the visitor\'s details are not in the console');
 
     mock.failRelay = false;
     await page.locator('[data-submit]').click();
@@ -711,7 +721,11 @@ async function main() {
     equal(first.status, 202, 'first answer hands the lead to the browser');
     const handed = await first.json();
     equal(handed.ok, false, 'not yet a success');
-    equal(handed.relay.body.access_key, WEB3FORMS_KEY, 'relay instructions');
+    assert(handed.relay.url.endsWith('/web3forms/submit'), 'Web3Forms is used when it is the one set up');
+    equal(handed.relay.body.access_key, WEB3FORMS_KEY, 'Web3Forms access key');
+    equal(handed.relay.body.Business, LEAD_B.businessName, 'Web3Forms fields');
+    const both = await (await postJson(relayedBoth.base, body)).json();
+    assert(both.relay.url.endsWith(`/formspree/f/${FORMSPREE_FORM}`) && !('access_key' in both.relay.body), 'Formspree comes first when both are set up');
 
     equal((await postJson(relayedApi.base, { ...body, receipt: 'made-up' })).status, 403, 'made-up receipt');
     const other = await postJson(relayedApi.base, { ...body, email: 'someone.else@example.com', receipt: handed.receipt });
@@ -737,7 +751,7 @@ async function main() {
     for (const lead of [LEAD_F, LEAD_G]) {
       assert(!logs.includes(lead.email) && !logs.includes(lead.fullName) && !logs.includes(lead.businessName), 'lead details found in logs');
     }
-    assert(!logs.includes(WEB3FORMS_KEY), 'access key found in logs');
+    assert(!logs.includes(FORMSPREE_FORM) && !relayedApi.logs().includes(WEB3FORMS_KEY), 'form id or access key found in logs');
   });
 
   console.log('\nFailure and abuse');

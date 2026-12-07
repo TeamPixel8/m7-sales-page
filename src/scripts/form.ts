@@ -1,7 +1,8 @@
 /**
  * Lead form behaviour: inline validation, one submission at a time, and a
  * redirect to the thank-you page only after delivery is confirmed: by the
- * server, or by Web3Forms when the server hands the lead to this browser to send.
+ * server, or by the form service (Formspree or Web3Forms) when the server
+ * hands the lead to this browser to send.
  */
 import { getConfig, uuid, writeStore } from './config';
 import { hasConsent } from './consent';
@@ -21,12 +22,22 @@ interface Relay {
 
 const timeout = () => (AbortSignal.timeout ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : undefined);
 
-/** Posts the lead to Web3Forms. True only when it answers that the email was sent. */
+/**
+ * Posts the lead to the form service. True only when the service answers that
+ * it has it: Formspree says `ok`, Web3Forms says `success`.
+ */
 async function sendThroughRelay(relay: Relay): Promise<boolean> {
   try {
     const response = await fetch(relay.url, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(relay.body), signal: timeout() });
-    const result = (await response.json().catch(() => ({}))) as { success?: boolean };
-    return response.ok && result.success === true;
+    const result = (await response.json().catch(() => ({}))) as { ok?: boolean; success?: boolean; errors?: unknown };
+    if (response.ok && (result.ok === true || result.success === true)) return true;
+    // For whoever is setting the form up: the status and the service's error codes
+    // (fixed words such as FORM_NOT_FOUND). Never its free text, which could repeat what the visitor typed.
+    const codes = (Array.isArray(result.errors) ? result.errors : [])
+      .map((e) => String((e as { code?: unknown })?.code ?? ''))
+      .filter((code) => /^[A-Z0-9_]{2,40}$/.test(code));
+    console.warn(`Lead form: the form service answered ${response.status} ${codes.join(' ')}`.trim());
+    return false;
   } catch {
     return false;
   }

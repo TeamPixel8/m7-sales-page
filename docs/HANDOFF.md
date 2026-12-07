@@ -10,7 +10,7 @@ Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2
 | Lead form and endpoint | Built and tested end to end against local mock services |
 | Click-to-call | Working on every phone link, `tel:+19057645664` |
 | Tracking | Built and tested with dummy IDs. **No real IDs configured, nothing verified in Meta or GA4** |
-| Lead delivery | Built to send every inquiry to **sales@m7tax.com** through Web3Forms, which forwards the form straight to that inbox. **Not sending yet:** it needs one value, an access key that Web3Forms emails to that inbox (see "Settings still needed"). Until then the form tells visitors to call |
+| Lead delivery | Built to send every inquiry through Formspree, which emails the form straight to the inbox set on it (**sales@m7tax.com**). **Not sending yet:** it needs a Formspree form and that form's id (see "Settings still needed"). Until then the form tells visitors to call |
 | Staging deployment | **Live at https://m7-sales-page.vercel.app/** on Pixel8's Vercel account. Every push to the branch redeploys it. No settings are configured there yet, so the form points visitors to the phone number |
 | Figma file | Built: desktop 1440 and mobile 390. **Sections 05, 06 and 07 are behind the build**: they still show the old report graphic, the three case-study cards and four reviews. See "Figma file" |
 | Client videos | **In place.** Four 30-second videos supplied by Pixel8 on 7 December (Etlas Freight, GoTech, Lotus Logistics Inc., Ivan Monrreal), in a carousel with thumbnails and captions. Shown on staging; **left out of a production build until M7 and each client sign off** |
@@ -100,8 +100,9 @@ None of these were available during the build, so none are configured. All go in
 
 | Setting | Who has it | Purpose |
 | --- | --- | --- |
-| `WEB3FORMS_ACCESS_KEY` | Whoever can read the sales@m7tax.com inbox: enter that address at web3forms.com and the key arrives there by email. No account, no DNS records | Sends each inquiry to that inbox. **Required before any inquiry is sent** (unless Resend or the webhook below is used instead). Free for 250 submissions a month |
-| `RESEND_API_KEY`, `LEAD_NOTIFY_FROM` | Optional alternative (a Resend account and a verified sending domain, which needs DNS records added by whoever manages that domain) | Lead emails sent by the site's own server. When set, Web3Forms is only used if this fails |
+| `FORMSPREE_FORM_ID` | Pixel8's Formspree account: create a form, set its email to sales@m7tax.com (M7 confirms once by email), turn CAPTCHA off for the form and restrict it to the live domain. The id is the letters after `formspree.io/f/`. It is not a secret and can instead be written into `DEFAULT_FORMSPREE_FORM` in `src/lib/server/sinks.ts` | Sends each inquiry to that inbox. **Required before any inquiry is sent** (unless one of the routes below is used instead). 50 submissions a month on the free plan, 200 on Personal |
+| `WEB3FORMS_ACCESS_KEY` | Optional alternative. Enter sales@m7tax.com at web3forms.com and the key arrives in that inbox. No account | Same idea as Formspree, 250 a month free. Used only when no Formspree form is set |
+| `RESEND_API_KEY`, `LEAD_NOTIFY_FROM` | Optional alternative (a Resend account and a verified sending domain, which needs DNS records added by whoever manages that domain) | Lead emails sent by the site's own server. When set, Formspree or Web3Forms is only used if this fails |
 | `LEAD_NOTIFY_TO` | Optional, Resend only | Resend sends to **sales@m7tax.com** without it. Set it only to send elsewhere or to add a copy (comma-separated) |
 | `LEAD_WEBHOOK_URL`, `LEAD_WEBHOOK_SECRET` | Optional, if leads should also go to a CRM or sheet | Second delivery channel |
 | `PUBLIC_META_PIXEL_ID`, `META_CAPI_TOKEN` | M7's Meta Business account | Pixel and Conversions API |
@@ -110,13 +111,13 @@ None of these were available during the build, so none are configured. All go in
 | `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional, free Cloudflare account | Extra bot protection |
 | `PUBLIC_SITE_ENV=production`, `PUBLIC_SITE_URL` | Set at launch | Removes placeholder content, sets canonical URL |
 
-Web3Forms is the default route because it needs no account and no sending domain: one key, issued to the inbox it delivers to. Its free plan only accepts posts from a browser, so the server checks each lead and the visitor's browser sends it (see "How a lead is handled" in the README). Resend and the webhook remain available for a route that runs entirely on the server.
+Formspree is the default route because Pixel8 already uses it and it needs no sending domain: one form, pointed at the inbox it delivers to, with a copy of every submission kept in its dashboard. It is built to be posted to from a web page, so the server checks each lead and the visitor's browser sends it (see "How a lead is handled" in the README). Web3Forms works the same way. Resend and the webhook remain available for a route that runs entirely on the server.
 
 ## What has been tested, and how
 
 Everything below was run against a local build, first on 4 December 2026 and again on 7 December after the case studies and reviews went in, once more that day with the real video and the fixed header button, and again after the client video carousel, the sales inbox and the redrawn report illustration went in. Nothing has been tested against a live third-party service. What was checked on the deployed staging link is listed separately.
 
-**Automated, 28 passing, none skipped** (`npm run test:e2e`; Resend, Web3Forms, the webhook receiver and the Meta Graph API replaced by a local mock). The client-video test plays the first of the supplied videos.
+**Automated, 28 passing, none skipped** (`npm run test:e2e`; Resend, Formspree, Web3Forms, the webhook receiver and the Meta Graph API replaced by a local mock). The client-video test plays the first of the supplied videos.
 
 - Page loads with no console errors and contacts no outside host before consent.
 - Every phone link dials `tel:+19057645664` and is tracked with its location.
@@ -129,7 +130,7 @@ Everything below was run against a local build, first on 4 December 2026 and aga
 - Empty and invalid submissions show a message per field, move focus, send nothing.
 - A valid lead after accepting cookies: email addressed to sales@m7tax.com with reply-to set and attribution included (and to the addresses in `LEAD_NOTIFY_TO` instead when that is set); webhook signed correctly; one Conversions API `Lead` with hashed identifiers; one browser `Lead` with the same event ID; no personal information in any analytics call; reload does not convert again.
 - Same person again: thank-you page, no second delivery, no second conversion.
-- Web3Forms route (no email service on the server): the lead is posted to Web3Forms by the page with name, email, business, phone, attribution and a reference; the thank-you page shows only after Web3Forms accepts it; one Conversions API `Lead` and one browser `Lead` with the same event ID; the access key is not in the page before a lead is sent. Web3Forms refusing it: error with phone number, no conversion, a retry sends it once. A made-up receipt, or one issued for a different lead, is refused.
+- Formspree route (no email service on the server): the lead is posted to the Formspree form by the page with name, email, business, phone, attribution and a reference; the thank-you page shows only after Formspree accepts it; one Conversions API `Lead` and one browser `Lead` with the same event ID; the form id is not in the page before a lead is sent. Formspree refusing it: error with phone number, no conversion, the status and error code in the browser console but none of the visitor's details, and a retry sends it once. A made-up receipt, or one issued for a different lead, is refused. Web3Forms is used when it is the only one set, and Formspree comes first when both are.
 - Cookies declined: no tags, no Conversions API event, lead still delivered.
 - Thank-you page opened directly: no conversion.
 - JavaScript off: browser validation applies, lead is delivered, thank-you page shown.
@@ -161,9 +162,9 @@ Everything below was run against a local build, first on 4 December 2026 and aga
 
 ## Known limits
 
-- **Web3Forms has not been tried with a real key.** The tests use a stand-in that answers the way its documentation says it does. The first real submission after the key is set is the test: check that the email arrives, is not in spam, and that Reply goes to the lead.
-- On the Web3Forms route the lead's details pass through Web3Forms (servers in the United States; it says it does not store submissions) on the way to the inbox, and the access key is visible to any browser that submits a valid form. Web3Forms treats that key as public: it can only send mail to the one inbox. The free plan stops accepting submissions after 250 in a month, at which point the form shows its error with the phone number.
-- On the Web3Forms route a visitor with JavaScript turned off cannot send the form; they get a plain page with the phone number. With Resend or the webhook the form works without JavaScript.
+- **Neither Formspree nor Web3Forms has been tried with a real form.** The tests use stand-ins that answer the way each service's documentation says it does. The first real submission after the form id is set is the test: check that the email arrives, is not in spam, and that Reply goes to the lead. If the form shows its error instead, the browser console gives Formspree's status and error code; the usual cause is CAPTCHA still being on for the form.
+- On these routes the lead's details pass through the form service on the way to the inbox (Formspree also keeps each submission in its dashboard), and the form id or access key is visible to any browser that submits a valid form. Both services treat those as public: all they can do is deliver a form to the one inbox. When the plan's monthly limit is reached (50 on Formspree's free plan) the service stops accepting submissions and the form shows its error with the phone number.
+- On these routes a visitor with JavaScript turned off cannot send the form; they get a plain page with the phone number. With Resend or the webhook the form works without JavaScript.
 - The rate limit and duplicate memory live in the server instance's memory. On serverless hosts each instance keeps its own, so they are a first line of defence, not a guarantee. Every lead carries a reference ID for de-duplication downstream, and Resend is sent an idempotency key.
 - `npm audit` reports 13 advisories (9 moderate, 4 high). All are in the Vercel and Netlify adapters' build tooling (`tar`, `path-to-regexp`, `minimatch`, `archiver`), not in `astro`, `@astrojs/node` or this project's own code. The non-breaking fix changes nothing; the forced fix downgrades the Vercel adapter by four major versions. Re-run `npm audit` when the adapters publish updates.
 - The repository is **public** on GitHub. It contains no secrets, but it does contain M7's logo and this campaign's copy ahead of launch. Make it private if that matters.
@@ -185,7 +186,7 @@ Run `npm run check:launch` first; it reports the configuration items automatical
 - [ ] All draft copy signed off by M7; offer scope and "No cost. No obligation." confirmed
 - [ ] Phone number confirmed and staffed during ad hours
 - [ ] `PUBLIC_SITE_ENV=production` and `PUBLIC_SITE_URL` set; site rebuilt
-- [ ] `WEB3FORMS_ACCESS_KEY` set (key issued to sales@m7tax.com); a test lead received at sales@m7tax.com, not in spam, and Reply goes to the lead
+- [ ] Formspree form created and its id set; the form emails sales@m7tax.com, CAPTCHA off, restricted to the live domain, plan limit enough for the campaign; a test lead received at sales@m7tax.com, not in spam, and Reply goes to the lead
 - [ ] Meta Pixel ID and Conversions API token set; test `Lead` seen in Events Manager from browser and server, de-duplicated
 - [ ] `META_TEST_EVENT_CODE` removed
 - [ ] GTM or GA4 configured; events visible; `generate_lead` marked as a key event
