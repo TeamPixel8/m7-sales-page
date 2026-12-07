@@ -12,7 +12,7 @@ Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2
 | Tracking | Built and tested with dummy IDs. **No real IDs configured, nothing verified in Meta or GA4** |
 | Lead delivery to M7 and Pixel8 inboxes | **Not configured.** Needs an email API key and recipient addresses |
 | Staging deployment | **Live at https://m7-sales-page.vercel.app/** on Pixel8's Vercel account. Every push to the branch redeploys it. No settings are configured there yet, so the form points visitors to the phone number |
-| Figma file | Built: desktop 1440 and mobile 390. Behind the build in the header, the VSL thumbnail and sections 06 and 07. See "Figma file" |
+| Figma file | Built: desktop 1440 and mobile 390. Brought up to date with the build on 7 December (video thumbnail, case studies, reviews). See "Figma file" |
 | Case studies and client reviews | In place from Pixel8's content handoff, checked against M7's published case studies. **Awaiting M7 sign-off**; left out of a production build until approved |
 | VSL | **In place.** M7's 59-second video, supplied 7 December, with its captions burned into the picture. The thumbnail is a frame from the video |
 | Client videos | **Outstanding.** Switched off; the written reviews stand in |
@@ -49,13 +49,14 @@ https://www.figma.com/design/eLUGVtjgUCO8Ca0LIynGKu
 
 One page, "M7 — December 2026 Campaign", with two frames: "Desktop — 1440px wide" and "Mobile — 390px wide". Each holds nine plainly named sections, 01 Header to 09 Footer; the mobile frame also has the sticky conversion bar as its own group. Every element was positioned by hand from measurements of the built page.
 
-A scripted audit of the finished file found: 383 layers, no auto layout, no components or instances, no variables, no colour, text or effect styles, no masks, 128 native Inter text layers with no missing fonts, and a deepest nesting of six levels. Icons and the slash mark are editable vectors. Photographs are ordinary image fills with any gradient as a separate layer. Staging placeholder tags are groups named "STAGING ONLY — Placeholder Tag".
+A scripted audit of the file as it stands (7 December) found: 349 layers, no auto layout, no components or instances, no variables, no colour, text or effect styles, no masks, no hidden layers, 148 native Inter text layers, and a deepest nesting of five levels. Icons and the slash mark are editable vectors. Photographs are ordinary image fills with any gradient as a separate layer. Staging placeholder tags are groups named "STAGING ONLY — Placeholder Tag"; two remain in each frame, on the sample report and in the footer.
 
 Things a designer should know:
 
 - **Letter-spacing is tighter than in the CSS** at display sizes (for example −6.9% in Figma against −3.8% in code for the hero headline). Figma's Inter does not apply the optical sizing browsers use, so it runs 5 to 7% wider; the tighter tracking keeps line lengths and breaks the same as the built page. Use the CSS values, not the Figma ones, as the source for code.
 - Phone numbers use proportional figures in Figma and tabular figures on the page.
-- **The file is behind the build in four places.** It was drawn before the video, case studies and reviews arrived. Section 01 has no claim button in the desktop header (it is now always there); section 03 shows the placeholder thumbnail; sections 06 and 07 still show "Restaurants & Hospitality", the "Verified result pending" tags and two client video slots. The built page is the reference for those until the file is redrawn.
+- **Updated on 7 December to match the build.** Section 03 now has the real video thumbnail and the 0:59 running time; section 06 has the three case studies and the results note; section 07 has the four client reviews in place of the two video slots, and keeps its name. Every line break in those sections was checked against the built page, and both frames were compared with screenshots of the build side by side. The frames are now 4757px (desktop) and 4921px (mobile) tall.
+- The mobile results note is 346px wide, 4px narrower than its column, so that it breaks where the built page does.
 - On mobile the three industry cards are a horizontal scroller, so cards two and three run past the frame edge and are clipped.
 - Only the default state is drawn. Hover, focus, form errors, the cookie notice and the thank-you page are in the build but not in Figma.
 - The 12-column grid is a layout guide on the desktop frame, switched off by default.
