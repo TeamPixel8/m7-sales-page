@@ -6,7 +6,8 @@
  * thank-you page on nothing less.
  *
  *   200 { ok: true, id, eventId, duplicate? }
- *   400 bad request   403 wrong origin   413 too large
+ *   202 { code: 'relay', relay, receipt }  checked, but the browser must send it (Web3Forms)
+ *   400 bad request   403 wrong origin or bad receipt   413 too large
  *   422 { ok: false, errors }             validation failed
  *   429 too many requests
  *   502 { code: 'delivery_failed' }       every configured channel failed
@@ -14,9 +15,9 @@
  */
 import type { APIRoute } from 'astro';
 import { env, envList } from '../../lib/server/env';
-import { findDuplicate, isRateLimited, looksAutomated, rememberDelivered, sha256, verifyTurnstile } from '../../lib/server/guard';
+import { checkReceipt, findDuplicate, isRateLimited, issueReceipt, looksAutomated, rememberDelivered, sha256, verifyTurnstile } from '../../lib/server/guard';
 import { sanitizeAttribution, type Lead } from '../../lib/server/lead';
-import { deliverLead } from '../../lib/server/sinks';
+import { browserRelay, deliverLead } from '../../lib/server/sinks';
 import { sendMetaLead } from '../../lib/server/meta';
 import { normalizePhone, validateLead } from '../../lib/validation';
 import { brand } from '../../config/campaign';
@@ -117,20 +118,31 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     log('info', { id, outcome: 'dropped_as_automated' });
     return respond(200, { ok: true, id, eventId: id, duplicate: true });
   }
-  if (isRateLimited(ip)) return respond(429, { ok: false, code: 'rate_limited' });
+  // A browser that has just sent the lead itself comes back with the receipt it was given (see "Deliver").
+  const confirming = !isForm && typeof input.receipt === 'string';
+  if (!confirming && isRateLimited(ip)) return respond(429, { ok: false, code: 'rate_limited' });
 
   // --- Validate ---------------------------------------------------------------
   const { values, errors } = validateLead(input);
   if (Object.keys(errors).length) return respond(422, { ok: false, code: 'invalid', errors });
 
+  const phoneE164 = normalizePhone(values.phone)!;
+  const contact = await sha256(`${values.email}|${phoneE164}`);
+  // Receipts are signed with a secret every server instance shares. The Conversions
+  // API token is the one that matters: confirming a lead is what sends that event.
+  const receiptSecret = env('META_CAPI_TOKEN');
+  if (confirming && !(await checkReceipt(input.receipt, id, contact, receiptSecret))) {
+    return respond(403, { ok: false, code: 'forbidden' });
+  }
+
+  // A valid receipt means this lead already passed the check below, and a token only works once.
   const turnstileSecret = env('TURNSTILE_SECRET_KEY');
-  if (turnstileSecret && !(await verifyTurnstile(turnstileSecret, String(input.turnstileToken || ''), ip))) {
+  if (!confirming && turnstileSecret && !(await verifyTurnstile(turnstileSecret, String(input.turnstileToken || ''), ip))) {
     return respond(422, { ok: false, code: 'verification_failed', errors: {} });
   }
 
   // --- Duplicates -------------------------------------------------------------
-  const phoneE164 = normalizePhone(values.phone)!;
-  const duplicateKeys = [`id:${id}`, `contact:${await sha256(`${values.email}|${phoneE164}`)}`];
+  const duplicateKeys = [`id:${id}`, `contact:${contact}`];
   const existing = findDuplicate(duplicateKeys);
   if (existing) {
     log('info', { id, outcome: 'duplicate', of: existing });
@@ -149,22 +161,37 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     attribution: sanitizeAttribution(input.attribution),
   };
 
+  const meta = (input.meta || {}) as { fbp?: string; fbc?: string };
+  // Conversions API: a failure here never fails the lead (5s cap).
+  const reportConversion = () => sendMetaLead(lead, { ip: ip === 'unknown' ? '' : ip, userAgent, fbp: meta.fbp, fbc: meta.fbc });
+
+  if (confirming) {
+    // The browser sent this lead through Web3Forms and was told it arrived.
+    rememberDelivered(duplicateKeys, id);
+    log('info', { id, outcome: 'delivered', sinks: { browser: 'delivered' }, capi: await reportConversion() });
+    return respond(200, { ok: true, id, eventId: id });
+  }
+
   const results = await deliverLead(lead);
   const outcome = Object.fromEntries(results.map((r) => [r.sink, r.detail ? `${r.status}: ${r.detail}` : r.status]));
   const delivered = results.some((r) => r.status === 'delivered');
 
   if (!delivered) {
     const configured = results.some((r) => r.status !== 'not_configured');
+    // No channel on the server took the lead. With Web3Forms set up, the visitor's
+    // browser sends it instead and shows the thank-you page only if that works.
+    const relay = isForm ? undefined : browserRelay(lead);
+    if (relay) {
+      log(configured ? 'error' : 'info', { id, outcome: 'handed_to_browser', sinks: outcome });
+      return json(202, { ok: false, code: 'relay', id, eventId: id, relay, receipt: await issueReceipt(id, contact, receiptSecret) });
+    }
     log('error', { id, outcome: configured ? 'delivery_failed' : 'not_configured', sinks: outcome });
     return configured ? respond(502, { ok: false, code: 'delivery_failed' }) : respond(503, { ok: false, code: 'not_configured' });
   }
 
   rememberDelivered(duplicateKeys, id);
 
-  // --- Conversions API (a failure here never fails the lead; 5s cap) ------------
-  const meta = (input.meta || {}) as { fbp?: string; fbc?: string };
-  const capi = await sendMetaLead(lead, { ip: ip === 'unknown' ? '' : ip, userAgent, fbp: meta.fbp, fbc: meta.fbc });
-
+  const capi = await reportConversion();
   log(results.some((r) => r.status === 'failed') ? 'error' : 'info', { id, outcome: 'delivered', sinks: outcome, capi });
   return respond(200, { ok: true, id, eventId: id });
 };

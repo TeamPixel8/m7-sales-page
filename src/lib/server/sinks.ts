@@ -9,6 +9,10 @@
  *            Needs LEAD_WEBHOOK_URL. Signed with LEAD_WEBHOOK_SECRET if set.
  *   file     Appends to a local file. For development and Node hosts with a
  *            persistent disk only. Needs LEAD_FILE_STORE.
+ *
+ * If none of those takes the lead, Web3Forms can (see browserRelay below): it
+ * forwards the form straight to the inbox its access key belongs to, with no
+ * account or sending domain to set up. Needs WEB3FORMS_ACCESS_KEY.
  */
 import { env, envList } from './env';
 import { escapeHtml, type Lead } from './lead';
@@ -55,6 +59,10 @@ function formatReceived(iso: string): string {
   return new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Toronto' }).format(new Date(iso)) + ' ET';
 }
 
+function subjectFor(lead: Lead): string {
+  return `New health check lead: ${lead.businessName} (${lead.fullName})`;
+}
+
 function buildEmail(lead: Lead): { subject: string; html: string; text: string } {
   const rows: [string, string][] = ROWS.map(([key, label]) => [label, String(lead[key as keyof Lead] ?? '')]);
   rows.push(['Received', formatReceived(lead.receivedAt)]);
@@ -87,7 +95,7 @@ ${table(source)}
     ...source.map(([l, v]) => `${l}: ${v}`),
   ].join('\n');
 
-  return { subject: `New health check lead: ${lead.businessName} (${lead.fullName})`, html, text };
+  return { subject: subjectFor(lead), html, text };
 }
 
 async function sendEmail(lead: Lead): Promise<SinkResult> {
@@ -149,6 +157,39 @@ async function writeFile(lead: Lead): Promise<SinkResult> {
   } catch (error) {
     return { sink: 'file', status: 'failed', detail: describe(error) };
   }
+}
+
+/** What the visitor's browser posts, and where, when it sends the lead itself. */
+export interface BrowserRelay {
+  url: string;
+  body: Record<string, string>;
+}
+
+/**
+ * Web3Forms (https://web3forms.com) emails each submission to the inbox its
+ * access key was issued to. Its free plan only accepts posts from a browser,
+ * so the lead endpoint checks the lead and then gives the browser this to send.
+ * The access key is public by design: it can only send mail to that one inbox.
+ */
+export function browserRelay(lead: Lead): BrowserRelay | undefined {
+  const key = env('WEB3FORMS_ACCESS_KEY');
+  if (!key) return undefined;
+  return {
+    url: env('WEB3FORMS_API_URL') || 'https://api.web3forms.com/submit',
+    body: {
+      access_key: key,
+      subject: subjectFor(lead),
+      from_name: 'M7 health check page',
+      // Web3Forms uses `email` as the reply-to address, so a reply reaches the lead.
+      name: lead.fullName,
+      email: lead.email,
+      Business: lead.businessName,
+      Phone: lead.phoneE164,
+      Received: formatReceived(lead.receivedAt),
+      ...lead.attribution,
+      Reference: lead.id,
+    },
+  };
 }
 
 export async function deliverLead(lead: Lead): Promise<SinkResult[]> {

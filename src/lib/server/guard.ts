@@ -56,6 +56,41 @@ export function looksAutomated(input: { website?: unknown; renderedAt?: unknown 
   return false;
 }
 
+// --- Receipts -------------------------------------------------------------------
+// When the visitor's browser sends the lead itself (browserRelay in sinks.ts),
+// the endpoint gives it a short-lived receipt for that lead. The browser hands
+// the receipt back once the lead has gone, which proves the lead already passed
+// every check here and lets the endpoint record it without checking again.
+const RECEIPT_TTL_MS = 10 * 60 * 1000;
+let instanceSecret: string | undefined;
+
+/** With no secret shared between server instances, only the instance that issued a receipt can check it. */
+function receiptKey(shared?: string): string {
+  return shared || (instanceSecret ??= crypto.randomUUID() + crypto.randomUUID());
+}
+
+async function sign(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
+  return Array.from(new Uint8Array(signature), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+export async function issueReceipt(id: string, contact: string, sharedSecret?: string, now = Date.now()): Promise<string> {
+  const expires = now + RECEIPT_TTL_MS;
+  return `${expires}.${await sign(receiptKey(sharedSecret), `${id}|${contact}|${expires}`)}`;
+}
+
+export async function checkReceipt(receipt: unknown, id: string, contact: string, sharedSecret?: string, now = Date.now()): Promise<boolean> {
+  if (typeof receipt !== 'string') return false;
+  const [expires, signature = ''] = receipt.split('.');
+  if (!/^\d{13}$/.test(expires) || Number(expires) < now) return false;
+  const expected = await sign(receiptKey(sharedSecret), `${id}|${contact}|${expires}`);
+  if (signature.length !== expected.length) return false;
+  let difference = 0;
+  for (let i = 0; i < expected.length; i++) difference |= expected.charCodeAt(i) ^ signature.charCodeAt(i);
+  return difference === 0;
+}
+
 export async function sha256(value: string): Promise<string> {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, '0')).join('');

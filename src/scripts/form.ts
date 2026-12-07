@@ -1,6 +1,7 @@
 /**
  * Lead form behaviour: inline validation, one submission at a time, and a
- * redirect to the thank-you page only after the server confirms delivery.
+ * redirect to the thank-you page only after delivery is confirmed: by the
+ * server, or by Web3Forms when the server hands the lead to this browser to send.
  */
 import { getConfig, uuid, writeStore } from './config';
 import { hasConsent } from './consent';
@@ -11,6 +12,25 @@ import { validateField, validateLead, type LeadErrors, type LeadFields } from '.
 
 const FIELD_NAMES: (keyof LeadFields)[] = ['fullName', 'businessName', 'email', 'phone'];
 const REQUEST_TIMEOUT_MS = 20000;
+const JSON_HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json' };
+
+interface Relay {
+  url: string;
+  body: Record<string, string>;
+}
+
+const timeout = () => (AbortSignal.timeout ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : undefined);
+
+/** Posts the lead to Web3Forms. True only when it answers that the email was sent. */
+async function sendThroughRelay(relay: Relay): Promise<boolean> {
+  try {
+    const response = await fetch(relay.url, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(relay.body), signal: timeout() });
+    const result = (await response.json().catch(() => ({}))) as { success?: boolean };
+    return response.ok && result.success === true;
+  } catch {
+    return false;
+  }
+}
 
 export function initForm(): void {
   const form = document.querySelector<HTMLFormElement>('[data-lead-form]');
@@ -133,25 +153,39 @@ export function initForm(): void {
 
     let redirecting = false;
     try {
-      const response = await fetch(cfg.leadEndpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : undefined,
-      });
+      const response = await fetch(cfg.leadEndpoint, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(payload), signal: timeout() });
       const data = (await response.json().catch(() => ({}))) as {
         ok?: boolean;
         eventId?: string;
         duplicate?: boolean;
         errors?: LeadErrors;
         code?: string;
+        relay?: Relay;
+        receipt?: string;
+      };
+
+      // The lead has arrived. Hand the conversion to the thank-you page.
+      const finish = (duplicate: boolean) => {
+        writeStore('session', LEAD_KEY, JSON.stringify({ eventId: data.eventId, duplicate, at: Date.now() }));
+        redirecting = true;
+        window.location.assign(cfg.thankYouPath);
       };
 
       if (response.ok && data.ok === true) {
-        // The server has the lead. Hand the conversion to the thank-you page.
-        writeStore('session', LEAD_KEY, JSON.stringify({ eventId: data.eventId, duplicate: Boolean(data.duplicate), at: Date.now() }));
-        redirecting = true;
-        window.location.assign(cfg.thankYouPath);
+        finish(Boolean(data.duplicate));
+        return;
+      }
+
+      if (response.status === 202 && data.code === 'relay' && data.relay) {
+        // The server has checked the lead but does not send it: this browser does.
+        if (await sendThroughRelay(data.relay)) {
+          // Let the server record it. The visitor has succeeded whatever comes of
+          // this, so it is not waited for; keepalive lets it finish after the page changes.
+          fetch(cfg.leadEndpoint, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ ...payload, receipt: data.receipt }), keepalive: true }).catch(() => undefined);
+          finish(false);
+          return;
+        }
+        showStatus('generic');
         return;
       }
 
