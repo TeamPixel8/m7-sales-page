@@ -1,6 +1,6 @@
 # Handoff — M7 year-end health check landing page
 
-Prepared 4 December 2026 for review by Pixel8 and M7 Group.
+Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2026: staging link, case studies and client reviews.
 
 ## Where things stand
 
@@ -11,24 +11,22 @@ Prepared 4 December 2026 for review by Pixel8 and M7 Group.
 | Click-to-call | Working on every phone link, `tel:+19057645664` |
 | Tracking | Built and tested with dummy IDs. **No real IDs configured, nothing verified in Meta or GA4** |
 | Lead delivery to M7 and Pixel8 inboxes | **Not configured.** Needs an email API key and recipient addresses |
-| Staging deployment | **Not deployed.** No hosting account was available to the build session. See "Get a staging link" |
-| Figma file | Built: desktop 1440 and mobile 390. See "Figma file" |
-| Real VSL, client videos, case-study results | **Outstanding from M7.** Marked placeholders stand in on staging |
+| Staging deployment | **Live at https://m7-sales-page.vercel.app/** on Pixel8's Vercel account. Every push to the branch redeploys it. No settings are configured there yet, so the form points visitors to the phone number |
+| Figma file | Built: desktop 1440 and mobile 390. Sections 06 and 07 still show the earlier placeholders. See "Figma file" |
+| Case studies and client reviews | In place from Pixel8's content handoff, checked against M7's published case studies, except the third case study (retail), which is waiting on its photograph. **Awaiting M7 sign-off**; left out of a production build until approved |
+| Real VSL, client videos | **Outstanding.** A marked placeholder stands in for the VSL on staging |
 
 Screenshots of the current build are in [`docs/screenshots/`](screenshots/).
 
-## Get a staging link
+## Staging
 
-The code is on branch `claude/intelligent-franklin-29tbxe`. Fastest route:
+https://m7-sales-page.vercel.app/
 
-1. Go to vercel.com/new and import `TeamPixel8/m7-sales-page`.
-2. Choose the branch above. Leave the detected Astro settings as they are.
-3. Add no variables for a look-only preview, or the variables in "Settings still needed" for a working form.
-4. Deploy. The preview URL is the staging link.
+The Vercel project is connected to `TeamPixel8/m7-sales-page`, branch `claude/intelligent-franklin-29tbxe`. Pushing to the branch redeploys the link within a minute or two. The page is `noindex`.
 
-Netlify works the same way. Details are in the [README](../README.md#deploy).
+No environment variables are set on it yet. The page is fully browsable, but the form tells visitors it is not accepting requests yet and points them to the phone number. It never shows a false success. To make the form deliver, add the variables in "Settings still needed" under the Vercel project's Settings, Environment Variables, then redeploy.
 
-Without delivery settings the page is fully browsable, but the form tells visitors it is not accepting requests yet and points them to the phone number. It never shows a false success.
+Staging shows everything, including content M7 has not signed off. A production build (`PUBLIC_SITE_ENV=production`) leaves out anything still marked `'placeholder'` or `'unconfirmed'`.
 
 ## What was built
 
@@ -37,8 +35,8 @@ Without delivery settings the page is fully browsable, but the form tells visito
 3. **VSL.** Large 16:9 player. Poster and play button only until the visitor presses play; then native controls, sound on, captions on by default. No autoplay. Supports a self-hosted file, YouTube or Vimeo.
 4. **Primary CTA.** "Claim My Free Health Check" with "No cost. No obligation.", smooth-scrolls to the form and focuses the first field on desktop.
 5. **Three benefits** as ruled rows with drawn icons, beside a sample report visual (conditional on M7's confirmation).
-6. **Industries.** Trucking & Logistics, Construction & Trades, Restaurants & Hospitality. No results are shown because none have been supplied.
-7. **Two client video slots**, each removable on its own.
+6. **Case studies by industry.** Trucking & Logistics (Etlas Freight, $697,569 recovered in sales tax), Construction & Trades (TerraVax), and, once its photograph is in, Retail & E-commerce (GoodMinds and associated businesses); until then the third card still reads Restaurants & Hospitality with a "Verified result pending" tag. Only the Etlas figure is shown as a number because it is the only one M7 publishes. A line under the cards says the results are from full engagements, not the free health check, and are not guaranteed.
+7. **Client reviews.** Four written reviews as a ruled list: Buerhan Maierdan, David Vargas, Ivan Monrreal, Achilles. They are summaries, so they carry no quotation marks, and a line beneath links to the originals on m7group.ca. Two client video slots remain in the content file, switched off until real videos arrive.
 8. **Closing section.** "Start 2027 with financial clarity.", the four-field form with persistent labels, "Or call us", privacy note linking to M7's privacy policy.
 9. **Footer.** Logo, copyright, Privacy Policy, Terms & Conditions, cookie settings.
 
@@ -56,6 +54,7 @@ Things a designer should know:
 
 - **Letter-spacing is tighter than in the CSS** at display sizes (for example −6.9% in Figma against −3.8% in code for the hero headline). Figma's Inter does not apply the optical sizing browsers use, so it runs 5 to 7% wider; the tighter tracking keeps line lengths and breaks the same as the built page. Use the CSS values, not the Figma ones, as the source for code.
 - Phone numbers use proportional figures in Figma and tabular figures on the page.
+- **Sections 06 and 07 are behind the build.** The file was drawn before the case studies and reviews arrived: it still shows "Restaurants & Hospitality", the "Verified result pending" tags and two client video slots. The built page is the reference for those two sections until the file is redrawn.
 - On mobile the three industry cards are a horizontal scroller, so cards two and three run past the frame edge and are clipped.
 - Only the default state is drawn. Hover, focus, form errors, the cookie notice and the thank-you page are in the build but not in Figma.
 - The 12-column grid is a layout guide on the desktop frame, switched off by default.
@@ -67,6 +66,7 @@ Things a designer should know:
 - **Type.** Inter, because it is the typeface m7group.ca uses. Headings are set tight at weight 700 as on the M7 site.
 - **Layout.** Left-aligned on a 12-column grid at M7's 1240px container width. The video straddles the edge where the navy hero meets the white page. Benefits are ruled rows, not cards. The slash from the M7 logo is used once large (closing section) and once small (hero label).
 - **The person in the placeholder thumbnail** is from the team photograph on M7's own homepage, not the AI-generated figure in the mockup. It is marked as a placeholder. Confirm M7 is comfortable with it standing in on staging.
+- **Case studies and reviews.** Wording is from Pixel8's content handoff (7 December), each item checked against [M7's published case studies](https://m7group.ca/odoo-accounting-case-studies/). The handoff offered retail or manufacturing for the third card; retail (GoodMinds) is used because the client is named, and the manufacturing study (a Michigan cabinetry company) is kept in the content file ready to swap in or add as a fourth card. The reviews are a typographic list, not cards, with the name and the summary on the same column lines as the case studies above. The industry photographs are stock and are not the clients' own premises or vehicles.
 - **Supporting copy.** The brief supplied headings and button labels. The short descriptions under each benefit, the closing paragraph and the thank-you page were written for this build and are flagged as draft in `src/config/campaign.ts`. They make no numerical or outcome claims.
 
 ## Outstanding from M7
@@ -74,13 +74,15 @@ Things a designer should know:
 | Needed | Used for | Until it arrives |
 | --- | --- | --- |
 | Official VSL file or Vimeo/YouTube ID, thumbnail, captions (`.vtt`), running time | Section 3 | Marked placeholder on staging; removed in production |
-| Two client testimonial videos, names, business names, written permission | Section 7 | Marked placeholder slates; removed in production |
-| Verified results for each industry, with client permission | Section 6 | "Verified result pending" on staging; nothing in production, and the heading changes to "Built for the way your industry runs." |
+| Sign-off on the three case studies: client names, the $697,569 figure, permission to feature each client on this page | Section 6 | Shown on staging; left out of production, where the heading changes to "Built for the way your industry runs." |
+| Sign-off on the four client reviews: names, the summaries, any exact excerpts M7 would rather use | Section 7 | Shown on staging as summaries; left out of production |
+| Sign-off on the results note under the case studies | Section 6 | "These results come from full M7 engagements, not from the free health check. Every business is different, and results are not guaranteed." |
+| Client testimonial videos, with names, business names and permission | Section 7 | Switched off; the written reviews stand in |
 | Confirmation that a written report is part of the offer | Sample report in section 5 | Shown with a note on staging; removed in production |
 | Offer scope and sign-off on draft supporting copy | Sections 5, 8, thank-you page | Draft copy in place |
 | Confirmation of phone number and staffed hours | Every call link | `(905) 764-5664`, taken from m7group.ca |
 | Response-time commitment, if any | Thank-you page | No timeframe is promised |
-| Own photography for the three industries, if available | Section 6 | Licensed stock photographs ([credits](CREDITS.md)) |
+| Own or client-supplied photography for the three case studies, if available | Section 6 | Licensed stock photographs ([credits](CREDITS.md)) |
 | Confirmation that the privacy policy covers this form and ad tracking | Form note, cookie notice | Links to m7group.ca/privacy-policy/ |
 
 ## Settings still needed
@@ -102,15 +104,16 @@ Resend was chosen as the email service because it needs only an API key. Any oth
 
 ## What has been tested, and how
 
-Everything below was run against a local build on 4 December 2026. Nothing has been tested on a deployed URL or against a live third-party service.
+Everything below was run against a local build, first on 4 December 2026 and again on 7 December after the case studies and reviews went in. Nothing has been tested against a live third-party service. What was checked on the deployed staging link is listed separately.
 
-**Automated, 22 of 22 passing** (`npm run test:e2e`; Resend, the webhook receiver and the Meta Graph API replaced by a local mock):
+**Automated, 22 passing and 1 skipped** (`npm run test:e2e`; Resend, the webhook receiver and the Meta Graph API replaced by a local mock). The skipped test is the client-video one: no client video is switched on, so there is nothing for it to play. It passed on 4 December against the placeholder client videos and runs again as soon as a video is switched on.
 
 - Page loads with no console errors and contacts no outside host before consent.
 - Every phone link dials `tel:+19057645664` and is tracked with its location.
 - CTA scrolls to the form, focuses the first field, is tracked.
 - Header button (desktop) and action bar (mobile) show and hide correctly; no horizontal overflow at 390px.
-- VSL loads only on play, has controls and a default captions track, sound on; reports start, 25, 50, 75 and complete, each once. A testimonial video reports separately and pauses the VSL.
+- Case studies and client reviews show the supplied content: the Etlas Freight figure, the results note beneath, four reviews with no quotation marks, and the link to M7's published reviews.
+- VSL loads only on play, has controls and a default captions track, sound on; reports start, 25, 50, 75 and complete, each once. A client video reports separately and pauses the VSL (skipped for now, see above).
 - Empty and invalid submissions show a message per field, move focus, send nothing.
 - A valid lead after accepting cookies: email sent to both recipients with reply-to set and attribution included; webhook signed correctly; one Conversions API `Lead` with hashed identifiers; one browser `Lead` with the same event ID; no personal information in any analytics call; reload does not convert again.
 - Same person again: thank-you page, no second delivery, no second conversion.
@@ -125,12 +128,14 @@ Everything below was run against a local build on 4 December 2026. Nothing has b
 **Also checked by hand or script:**
 
 - Screenshots reviewed at all seven widths, plus form error, sticky bar and cookie notice states.
-- Production build with all placeholders outstanding: no placeholder text, video, report or result reaches the page.
+- Production build with everything outstanding: no placeholder text, video or report reaches the page, and no unconfirmed client name, figure or review does either (re-checked 7 December).
 - GTM mode: container requested only after consent.
 - Builds succeed for the Node, Vercel and Netlify targets. The Vercel and Netlify outputs were inspected but **not deployed**.
 - axe-core (WCAG 2.0/2.1/2.2 A and AA rules) on both pages, desktop and mobile, including the error and video-playing states: 0 violations. Solid colour pairs were also calculated by hand; the lowest is 4.98:1. Text over the video thumbnail (the "Play video" label on its dark gradient) cannot be measured automatically and was checked by eye only.
 - Keyboard: logical tab order, visible focus ring on every control, skip link.
 - Lab performance on the local build, phone profile with 4x CPU slowdown and a 1.6 Mbps connection: largest contentful paint about 0.8s, layout shift 0.0005, 10 requests, 328 KB transferred. These are lab figures from a local server, not field results. The targets in the brief (LCP 2.5s, CLS 0.1, INP 200ms) still need checking on the deployed URL with PageSpeed Insights; INP was not measured.
+
+**Checked on the staging link** (https://m7-sales-page.vercel.app/, 7 December, headless Chromium at 1440 and 390px): the page loads with no console errors, no broken images and no horizontal overflow; it is `noindex`; the case studies, results note and four reviews are present; the lead endpoint rejects an empty submission with a message per field. A valid lead was **not** submitted there.
 
 **Not tested:**
 
@@ -139,7 +144,7 @@ Everything below was run against a local build on 4 December 2026. Nothing has b
 - Turnstile (code path is written, no keys to try it with).
 - YouTube and Vimeo playback (code is written; the tests use a self-hosted file).
 - Real phones. Mobile checks used Chromium's device emulation, not iOS Safari or Android Chrome on hardware.
-- The deployed page on Vercel or Netlify.
+- On the staging link: a valid lead from form to inbox, tracking, video playback, and anything beyond the load check above. The automated suite has not been run against it.
 
 ## Known limits
 
@@ -154,7 +159,8 @@ Run `npm run check:launch` first; it reports the configuration items automatical
 
 - [ ] Official VSL, thumbnail and captions in place; `vsl.status` is `'approved'`
 - [ ] Sample report set to `'approved'` or `'off'`
-- [ ] Client videos and industry results either approved with written permission, or left out
+- [ ] Case studies and client reviews confirmed by M7 and set to `'approved'`, or left out; results note wording confirmed
+- [ ] Client videos either approved with permission, or left off
 - [ ] All draft copy signed off by M7; offer scope and "No cost. No obligation." confirmed
 - [ ] Phone number confirmed and staffed during ad hours
 - [ ] `PUBLIC_SITE_ENV=production` and `PUBLIC_SITE_URL` set; site rebuilt
