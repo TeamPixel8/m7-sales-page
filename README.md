@@ -42,7 +42,7 @@ npm i --no-save playwright && npx playwright install chromium
 
 ## Change the content
 
-Everything a campaign manager would change lives in **`src/config/campaign.ts`**: copy, phone number, policy links, the video, the client videos and reviews, and form labels. No layout file needs touching.
+Everything a campaign manager would change lives in **`src/config/campaign.ts`**: copy, phone number, policy links, the video, the case studies and reviews, and form labels. No layout file needs touching.
 
 Each unfinished item carries a `status`:
 
@@ -55,7 +55,7 @@ Each unfinished item carries a `status`:
 
 `'unconfirmed'` is for real content that M7 has not yet signed off for this page, such as a review taken from m7group.ca whose client has not confirmed they are happy to be featured here.
 
-So a production build can never ship a placeholder video or a client result nobody has signed off. If no client video and no review is approved, production leaves out the whole "Real businesses. Real results." section.
+So a production build can never ship a placeholder video or a client result nobody has signed off. If no case study and no review is approved, production leaves out the whole "Real businesses. Real results." section.
 
 ### Replace the VSL
 
@@ -73,33 +73,26 @@ The video never autoplays. Nothing from it is requested until the visitor presse
 
 The picture beside the benefits (a navy M7 cover with a summary page behind it) is drawn in `src/components/SampleReport.astro` from `benefits.sampleReport`: the cover title, date, "Prepared for" line and the three headings on the summary page. It is an illustration, not a real client's report, so the body text is drawn as plain lines and it carries no figures. Keep it that way. Set `status: 'off'` to remove it; the layout closes up.
 
-### Client videos and client reviews
+### Case studies and client reviews
 
-The section is a row of horizontal (16:9) videos that scrolls sideways, with the written reviews of the other clients underneath.
+Real people only: on 8 December 2026 M7 asked for no AI-presented clients, so the section is written. Etlas Freight leads on a tinted panel with its figure large; three more case studies sit under it (three across on a desktop), then the written reviews of other clients.
 
 ```ts
-// clientVideos.items[n] — one video per client
+// caseStudies.items[n]
 {
   status: 'approved',
-  id: 'client-video-etlas',
-  name: 'Buerhan Maierdan',                     // the real client the video is based on
-  detail: 'Etlas Freight',                      // their business
-  result: '$697,569 recovered in sales tax',    // only what M7 or the client has published
-  aiModel: true,                                // the person on screen is an AI-generated model
-  durationLabel: '0:30',
-  poster: importedThumbnail,                    // 16:9 image in src/assets/media/
-  video: { provider: 'file', src: '/media/client-etlas-freight.mp4', captions: [{ src: '/media/client-etlas-freight.en.vtt', srclang: 'en', label: 'English' }] },
+  name: 'Buerhan Maierdan',                 // the client, as M7 publishes the name
+  detail: 'Etlas Freight',                  // their business
+  figure: '$697,569',                       // only a figure M7 publishes; leave out otherwise
+  result: 'recovered in sales tax',         // with a figure, what it measures; without, the result in a few words
+  body: 'What M7 did, summarized from M7’s case study or the client’s review.',
 },
 
 // testimonials.reviews[n] — a summary of what the client said, shown without quotation marks
 { status: 'approved', name: 'Client name', detail: 'Business or industry', rating: 5, summary: 'What they said, summarised.' },
 ```
 
-To replace a video: add the MP4 to `public/media/` and a 16:9 thumbnail to `src/assets/media/`, then set `video.src`, `poster` and `durationLabel`. `status` is `'unconfirmed'` (staging only) until M7 and the client sign off, then `'approved'`. The four current videos have machine-transcribed captions in `public/media/client-*.en.vtt`; they are plain text files and can be corrected in any editor. If the captions are part of the picture, add `openCaptions: true` to `video`; otherwise list a `.vtt` file under `video.captions`.
-
-**AI-generated presenters.** While every video has `aiModel: true`, one line in the small print at the bottom of the section covers them all: "All videos are based on real case studies and presented by AI-generated models." (`clientVideos.aiNote`). Do not remove it while a model stands in for a client. Set `aiModel: false` only for a video in which the client appears in person; "All videos" is then no longer true, so the page drops that line and labels each remaining AI video "Presented by an AI-generated model" (`clientVideos.aiLabel`) instead.
-
-`clientVideos.note` is the small print, also at the bottom of the section, that says the results are not from the free health check and are not guaranteed. Keep it whenever a result is shown.
+The first case study with a `figure` is set as the large panel. `caseStudies.note` is the small print at the bottom of the section that says the results are not from the free health check and are not guaranteed. Keep it whenever a result is shown. `npm run check:launch` stops with a blocker if an AI-generated presenter is ever added back to the content file.
 
 The names, results and reviews come from [M7's published case studies](https://m7group.ca/odoo-accounting-case-studies/). Switch each to `'approved'` once M7 has confirmed the client name, the wording and permission to feature the client. `rating` is the star rating the client gave; use a client's exact words only once M7 has confirmed the excerpt.
 
@@ -163,7 +156,7 @@ Both pages send `noindex, nofollow` unless `PUBLIC_ALLOW_INDEXING=true` in produ
 
 ```
 src/
-  config/campaign.ts     all copy, contact details, media, client videos and reviews
+  config/campaign.ts     all copy, contact details, media, case studies and reviews
   config/site.ts         public build-time settings; staging/production switch
   styles/global.css      design tokens, base styles, buttons
   layouts/Base.astro     document head, header, footer, consent notice
@@ -174,7 +167,7 @@ src/
   pages/api/lead.ts      the lead endpoint
   lib/validation.ts      field rules shared by browser and server
   lib/server/            delivery channels, Conversions API, abuse guards, secrets
-  scripts/               browser code: consent, tracking, attribution, video, carousel, form
+  scripts/               browser code: consent, tracking, attribution, video, form
 scripts/prelaunch-check.mjs
 tests/e2e.mjs
 ```

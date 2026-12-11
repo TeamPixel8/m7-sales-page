@@ -1,27 +1,24 @@
 ---
 /**
- * Section 6 and 7: client videos in a carousel, then written client reviews.
+ * Section 6 and 7: written case studies, then written client reviews.
  *
- * Nothing here is invented. A video still marked 'placeholder' shows on staging
- * with a marker and is left out of a production build; a review or video marked
- * 'unconfirmed' shows on staging and is left out of production until approved.
- * With nothing to show, the whole section is left out.
+ * Real people only: M7 asked on 8 December 2026 for no AI-presented clients.
+ * Nothing here is invented. Etlas Freight leads, set larger, because it is the
+ * one case with a figure M7 publishes. Everything else is summarized from M7's
+ * published case studies and reviews, so nothing is set as a quotation.
  *
- * While every video is presented by an AI-generated model, one line in the
- * small print at the bottom of the section says so for all of them. If only some are, each of those is labelled
- * instead, so the page never says "all" when it is not all.
+ * A case study or review marked 'unconfirmed' shows on staging and is left out
+ * of a production build until approved. With nothing to show, the whole
+ * section is left out.
  */
-import VideoPlayer from './VideoPlayer.astro';
-import Icon from './Icon.astro';
-import { clientVideos, testimonials } from '../config/campaign';
-import { isStaging, isVisible } from '../config/site';
+import { caseStudies, testimonials } from '../config/campaign';
+import { isVisible } from '../config/site';
 
-const clips = clientVideos.items.filter((item) => isVisible(item.status));
+const studies = caseStudies.items.filter((item) => isVisible(item.status));
 const reviews = testimonials.reviews.filter((item) => isVisible(item.status));
-const allAiModels = clips.length > 0 && clips.every((clip) => clip.aiModel);
-const show = clips.length > 0 || reviews.length > 0;
+const show = studies.length > 0 || reviews.length > 0;
 // One sentence to a line where there is room, so the small print never breaks mid-thought.
-const noteSentences = clientVideos.note.split(/(?<=\.)\s+/);
+const noteSentences = caseStudies.note.split(/(?<=\.)\s+/);
 const STAR = 'M12 2.6l2.84 5.95 6.46.86-4.72 4.53 1.17 6.46L12 17.3l-5.75 3.1 1.17-6.46L2.7 9.41l6.46-.86L12 2.6z';
 ---
 
@@ -30,54 +27,40 @@ const STAR = 'M12 2.6l2.84 5.95 6.46.86-4.72 4.53 1.17 6.46L12 17.3l-5.75 3.1 1.
     <div class="container">
       <header class="proof__head">
         <h2 id="proof-title" class="h2">
-          {clientVideos.heading.map((line) => (
+          {caseStudies.heading.map((line) => (
             <>
               <span class="proof__line">{line}</span>{' '}
             </>
           ))}
         </h2>
-        <p class="proof__intro">{clientVideos.intro}</p>
+        <p class="proof__intro">{caseStudies.intro}</p>
       </header>
-    </div>
 
-    {clips.length > 0 && (
-      <div class="reel" data-reel>
-        <button class="reel__btn reel__btn--prev" type="button" data-reel-prev aria-controls="client-videos" hidden>
-          <Icon name="arrow" size={20} />
-          <span class="visually-hidden">Previous video</span>
-        </button>
-        <ul class="reel__track" id="client-videos" data-reel-track aria-label="Client videos">
-          {clips.map((clip) => (
-            <li class="reel__item">
-              <VideoPlayer
-                id={clip.id}
-                kind="testimonial"
-                title={`${clip.name}, ${clip.detail}`}
-                video={clip.video}
-                poster={clip.poster}
-                durationLabel={clip.durationLabel}
-                sizes="(min-width: 700px) 608px, calc(100vw - 80px)"
-                placeholderNote={isStaging && clip.status === 'placeholder' ? clientVideos.placeholderNote : undefined}
-                placeholderNoteShort="Placeholder"
-              />
-              <div class="story">
-                <h3 class="story__result">{clip.result}</h3>
-                <p class="story__who">
-                  <strong>{clip.name}</strong>, {clip.detail}
+      {studies.length > 0 && (
+        <ul class="studies" aria-label="Client case studies">
+          {studies.map((study) => (
+            <li class:list={['study', study.figure && 'study--lead']}>
+              <h3 class="study__result">
+                {study.figure ? (
+                  <>
+                    <span class="study__figure">{study.figure}</span>{' '}
+                    <span class="study__measure">{study.result}</span>
+                  </>
+                ) : (
+                  study.result
+                )}
+              </h3>
+              <div class="study__text">
+                <p class="study__body">{study.body}</p>
+                <p class="study__who">
+                  <strong>{study.name}</strong>, {study.detail}
                 </p>
-                {clip.aiModel && !allAiModels && <p class="story__ai">{clientVideos.aiLabel}</p>}
               </div>
             </li>
           ))}
         </ul>
-        <button class="reel__btn reel__btn--next" type="button" data-reel-next aria-controls="client-videos" hidden>
-          <Icon name="arrow" size={20} />
-          <span class="visually-hidden">Next video</span>
-        </button>
-      </div>
-    )}
+      )}
 
-    <div class="container">
       {reviews.length > 0 && (
         <div class="voices">
           <h3 class="voices__title">{testimonials.heading}</h3>
@@ -106,13 +89,11 @@ const STAR = 'M12 2.6l2.84 5.95 6.46.86-4.72 4.53 1.17 6.46L12 17.3l-5.75 3.1 1.
 
       {/* All the small print for the section, together at the bottom. */}
       <div class="proof__notes">
-        {reviews.length > 0 && (
-          <p class="proof__note" data-source-note>
-            {testimonials.reviewsSource.text}{' '}
-            <a href={testimonials.reviewsSource.href} target="_blank" rel="noopener">{testimonials.reviewsSource.label}</a>.
-          </p>
-        )}
-        {clips.length > 0 && (
+        <p class="proof__note" data-source-note>
+          {testimonials.reviewsSource.text}{' '}
+          <a href={testimonials.reviewsSource.href} target="_blank" rel="noopener">{testimonials.reviewsSource.label}</a>.
+        </p>
+        {studies.length > 0 && (
           <p class="proof__note" data-results-note>
             {noteSentences.map((sentence) => (
               <>
@@ -121,7 +102,6 @@ const STAR = 'M12 2.6l2.84 5.95 6.46.86-4.72 4.53 1.17 6.46L12 17.3l-5.75 3.1 1.
             ))}
           </p>
         )}
-        {allAiModels && <p class="proof__note" data-ai-note>{clientVideos.aiNote}</p>}
       </div>
     </div>
   </section>
@@ -169,118 +149,82 @@ const STAR = 'M12 2.6l2.84 5.95 6.46.86-4.72 4.53 1.17 6.46L12 17.3l-5.75 3.1 1.
     text-underline-offset: 3px;
   }
 
-  /* --- Client videos: a row that scrolls sideways ---------------------------- */
-  /* The row runs the full width of the page so the next video shows at the edge.
-     Its padding lines the first video up with the rest of the page. */
-  .reel {
-    --reel-pad: max(var(--gutter), calc((100% - var(--container)) / 2));
-    /* Same sum as the card width below, for placing the arrows on the picture. */
-    --reel-item: min(608px, calc(min(100vw - 2 * var(--gutter), var(--container)) - 40px));
-    position: relative;
+  /* --- Case studies ---------------------------------------------------------- */
+  /* Etlas Freight first, on a tinted panel with its figure large. The rest
+     follow as ruled entries: one column on a phone, three across on a desktop. */
+  .study {
+    padding-block: 24px;
+    border-top: 1px solid var(--m7-line);
   }
 
-  .reel__track {
-    display: flex;
-    gap: 16px;
-    padding-inline: var(--reel-pad);
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--reel-pad);
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .reel__track::-webkit-scrollbar {
-    display: none;
-  }
-
-  .reel__item {
-    flex: 0 0 min(608px, calc(100% - 40px));
-    min-width: 0;
-    scroll-snap-align: start;
-  }
-
-  .reel__btn {
-    position: absolute;
-    top: calc(var(--reel-item) * 9 / 32);
-    z-index: 4;
-    display: none;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    padding: 0;
-    border: 1px solid var(--m7-line);
-    border-radius: 50%;
-    background: #fff;
-    color: var(--m7-navy);
-    box-shadow: 0 8px 24px rgb(12 24 51 / 0.16);
-    cursor: pointer;
-    transform: translateY(-50%);
-    transition:
-      background-color 0.2s var(--ease),
-      border-color 0.2s var(--ease),
-      color 0.2s var(--ease);
-  }
-
-  .reel__btn:hover {
-    border-color: var(--m7-navy);
-    background: var(--m7-navy);
-    color: #fff;
-  }
-
-  .reel__btn:focus-visible {
-    border-radius: 50%;
-  }
-
-  .reel__btn--prev {
-    left: calc(var(--reel-pad) - 24px);
-  }
-
-  .reel__btn--prev :global(svg) {
-    transform: rotate(180deg);
-  }
-
-  .reel__btn--next {
-    right: calc(var(--reel-pad) - 24px);
-  }
-
-  /* Result first, then whose it is. */
-  .story {
+  .study--lead {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 20px;
-    margin-top: 16px;
+    gap: 20px;
+    margin-bottom: 8px;
+    padding: clamp(24px, 4vw, 56px);
+    border-top: 0;
+    border-radius: var(--radius-media);
+    background: var(--m7-tint);
   }
 
-  .story__result {
-    grid-column: 1 / -1;
+  /* On a phone the panel's own edge separates it from the next study. */
+  .study--lead + .study {
+    border-top: 0;
+    padding-top: 16px;
+  }
+
+  .study__result {
     color: var(--ink);
     font-size: 1.1875rem;
     font-weight: 600;
     line-height: 1.25;
     letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
-  .story__who {
-    grid-column: 1 / -1;
-    margin-top: 6px;
+  .study__figure {
+    display: block;
+    color: var(--m7-navy);
+    font-size: clamp(3.25rem, 8.4vw, 6.75rem);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .study__measure {
+    display: block;
+    margin-top: 12px;
+    font-size: var(--fs-h3);
+    letter-spacing: -0.024em;
+  }
+
+  .study__body {
+    max-width: 46ch;
+    margin-top: 10px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .study--lead .study__body {
+    margin-top: 0;
+    color: var(--ink);
+    font-size: var(--fs-lead);
+    line-height: 1.45;
+    letter-spacing: -0.018em;
+  }
+
+  .study__who {
+    margin-top: 14px;
     color: var(--ink-muted);
     font-size: var(--fs-small);
     line-height: 1.4;
   }
 
-  .story__who strong {
+  .study__who strong {
     color: var(--ink);
     font-weight: 600;
-  }
-
-  .story__ai {
-    grid-column: 1 / -1;
-    margin-top: 4px;
-    color: var(--ink-muted);
-    font-size: var(--fs-fine);
-    line-height: 1.4;
   }
 
   /* --- Written reviews ------------------------------------------------------- */
@@ -356,27 +300,6 @@ const STAR = 'M12 2.6l2.84 5.95 6.46.86-4.72 4.53 1.17 6.46L12 17.3l-5.75 3.1 1.
       display: block;
     }
 
-    .reel__track {
-      gap: var(--col-gap);
-    }
-
-    .reel__btn:not([hidden]) {
-      display: grid;
-    }
-
-    /* The label sits level with the client's name, at the right-hand edge. */
-    .story__ai {
-      grid-column: 2;
-      grid-row: 2;
-      align-self: baseline;
-      margin-top: 6px;
-      text-align: right;
-    }
-
-    .story__who {
-      grid-column: 1;
-    }
-
     /* Name and summary sit on the page's column lines. */
     .review {
       grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -408,6 +331,31 @@ const STAR = 'M12 2.6l2.84 5.95 6.46.86-4.72 4.53 1.17 6.46L12 17.3l-5.75 3.1 1.
     .proof__intro {
       grid-column: 9 / span 4;
       padding-bottom: 0.35em;
+    }
+
+    /* The lead case study spans the page; the other three sit on the column lines below it. */
+    .studies {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--col-gap);
+    }
+
+    .study {
+      grid-column: span 4;
+      padding-top: 26px;
+    }
+
+    .study--lead ~ .study {
+      border-top: 1px solid var(--m7-line);
+      padding-top: 26px;
+    }
+
+    .study--lead {
+      grid-column: 1 / -1;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      column-gap: clamp(32px, 5vw, 72px);
+      align-items: end;
+      margin-bottom: clamp(32px, 3.4vw, 44px);
     }
   }
 </style>

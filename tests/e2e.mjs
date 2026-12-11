@@ -338,63 +338,49 @@ async function main() {
     await mobile.context.close();
   });
 
-  await test('client videos sit in a carousel with the results note and one AI disclaimer for all of them', async () => {
+  await test('written case studies lead with Etlas Freight, with the results note and no AI-presented clients', async () => {
     const { context, page } = await open(main.base);
     const proof = page.locator('section.proof');
-    const items = proof.locator('.reel__item');
-    equal(await items.count(), 4, 'client videos');
-    equal(await items.locator('[data-kind="testimonial"]').count(), 4, 'each one is a video player');
-    equal(await items.locator('img.video__poster').count(), 4, 'each has its thumbnail');
-    equal(await items.filter({ hasText: '0:30' }).count(), 4, 'each shows its running time');
-    equal(await proof.locator('.placeholder-tag').count(), 0, 'no placeholder marker is left on a video');
-    // The play button sits clear of the speaker's face, in the lower corner.
-    const corner = await items.first().evaluate((el) => {
-      const box = el.querySelector('.video__facade').getBoundingClientRect();
-      const play = el.querySelector('.video__play').getBoundingClientRect();
-      return play.top - box.top > box.height * 0.7 && play.right - box.left < box.width * 0.2;
-    });
-    assert(corner, 'play button is in the lower left corner of the thumbnail');
-    const first = (await items.first().innerText()).replace(/\s+/g, ' ');
-    assert(first.includes('Buerhan Maierdan') && first.includes('Etlas Freight'), 'the first video is the Etlas Freight case study');
-    assert(first.includes('$697,569 recovered in sales tax'), 'the published figure and what it measures');
-    equal(((await proof.locator('.reel').innerText()).match(/\$[\d,]+/g) || []).join(), '$697,569', 'only the one published figure is shown');
-    for (const name of ['Bruno da Silva', 'Anastasiia Karasevych', 'Ivan Monrreal']) assert((await proof.locator('.reel').innerText()).includes(name), `${name} has a video`);
-    equal(await items.filter({ hasText: /AI-generated/ }).count(), 0, 'no AI label under the individual videos');
+    const studies = proof.locator('.study');
+    equal(await studies.count(), 4, 'case studies');
+    const lead = studies.first();
+    assert(await lead.evaluate((el) => el.classList.contains('study--lead')), 'Etlas Freight leads');
+    const leadText = (await lead.innerText()).replace(/\s+/g, ' ');
+    assert(leadText.includes('$697,569 recovered in sales tax') && leadText.includes('Buerhan Maierdan, Etlas Freight'), `the published figure, what it measures and whose it is: ${leadText}`);
+    const all = await proof.innerText();
+    equal((all.match(/\$[\d,]+/g) || []).join(), '$697,569', 'only the one published figure is shown');
+    for (const name of ['Bruno da Silva', 'Anastasiia Karasevych', 'Ivan Monrreal']) assert(all.includes(name), `${name} has a written case study`);
+    assert(!/["“”]/.test(await proof.locator('.studies').innerText()), 'case studies are summaries, not quotations');
+
+    // Real people only: no AI presenters, no client videos, no disclaimer about them.
+    assert(!/AI-generated/i.test(await page.locator('body').innerText()), 'nothing on the page mentions AI-generated people');
+    equal(await proof.locator('video, [data-video], .video').count(), 0, 'no video in the client section');
+    equal(await page.locator('[data-video]').count(), 1, 'the VSL is the only video on the page');
+    equal(await proof.locator('.placeholder-tag').count(), 0, 'no placeholder marker');
+
     const results = await proof.locator('[data-results-note]').innerText();
     assert(/not from the free health check/.test(results) && /not guaranteed/.test(results), 'results note is on the page');
-    equal(await proof.locator('[data-ai-note]').innerText(), 'All videos are based on real case studies and presented by AI-generated models.', 'one AI disclaimer, covering all the videos');
-    // The small print sits together at the bottom of the section: source line, results note, AI disclaimer.
-    equal((await proof.locator('.proof__notes .proof__note').evaluateAll((els) => els.map((el) => Object.keys(el.dataset)[0]))).join(), 'sourceNote,resultsNote,aiNote', 'order of the small print');
+    equal((await proof.locator('.proof__notes .proof__note').evaluateAll((els) => els.map((el) => Object.keys(el.dataset)[0]))).join(), 'sourceNote,resultsNote', 'order of the small print');
     const below = await proof.evaluate((el) => el.querySelector('.proof__notes').getBoundingClientRect().top >= el.querySelector('.reviews').getBoundingClientRect().bottom);
     assert(below, 'the small print comes after the client reviews');
-    equal(await proof.evaluate((el) => el.querySelector('.proof__notes').nextElementSibling), null, 'and nothing in the section follows it');
 
-    // Arrows: only the one with somewhere to go is offered.
-    const track = proof.locator('[data-reel-track]');
-    const prev = proof.locator('[data-reel-prev]');
-    const next = proof.locator('[data-reel-next]');
-    const left = () => track.evaluate((t) => Math.round(t.scrollLeft));
-    equal(await left(), 0, 'carousel starts at the first video');
-    assert((await next.isVisible()) && !(await prev.isVisible()), 'only "next" shows at the start');
-    await next.click();
-    await page.waitForFunction(() => document.querySelector('[data-reel-track]').scrollLeft > 300);
-    await prev.waitFor({ state: 'visible' });
-    for (let i = 0; i < 4 && (await next.isVisible()); i++) {
-      await next.click();
-      await page.waitForTimeout(900);
-    }
-    assert((await prev.isVisible()) && !(await next.isVisible()), 'only "previous" shows at the end');
-    assert(await items.last().evaluate((el) => el.getBoundingClientRect().right <= window.innerWidth), 'the last video is fully in view at the end');
-    equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'the carousel does not widen the page');
+    // Desktop: the three other studies sit side by side under the lead one.
+    const boxes = await studies.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { top: Math.round(r.top), left: Math.round(r.left), width: Math.round(r.width) }; }));
+    assert(boxes[1].top === boxes[2].top && boxes[2].top === boxes[3].top && boxes[1].left < boxes[2].left && boxes[2].left < boxes[3].left, `three across at 1440: ${JSON.stringify(boxes)}`);
+    assert(boxes[1].top > boxes[0].top && boxes[0].width > boxes[1].width * 2.5, 'the lead study spans the row above them');
     await context.close();
 
-    // On a phone the row is swiped; the arrows stay out of the way.
+    // The AI video files are gone from the site, not just from the page.
+    for (const file of ['client-etlas-freight.mp4', 'client-gotech.en.vtt', 'client-lotus-logistics.mp4', 'client-ivan-monrreal.mp4']) {
+      equal((await fetch(`${main.base}/media/${file}`)).status, 404, `${file} is no longer served`);
+    }
+
+    // Phone: one column, nothing wider than the screen, the figure fits.
     const mobile = await open(main.base, '/', { viewport: { width: 390, height: 844 } });
-    const row = mobile.page.locator('[data-reel-track]');
-    await row.scrollIntoViewIfNeeded();
-    equal(await mobile.page.locator('[data-reel-next]').isVisible(), false, 'no arrows at 390');
-    assert(await row.evaluate((t) => t.scrollWidth > t.clientWidth), 'the row scrolls sideways at 390');
-    assert(await mobile.page.locator('.reel__item').nth(1).evaluate((el) => el.getBoundingClientRect().left < window.innerWidth), 'the next video peeks in at 390');
+    const m = await mobile.page.locator('.study').evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().left)));
+    assert(m[1] === m[2] && m[2] === m[3], `stacked at 390: ${m.join(',')}`);
+    const fits = await mobile.page.locator('.study__figure').evaluate((el) => el.getBoundingClientRect().right <= el.closest('.study').getBoundingClientRect().right);
+    assert(fits, 'the figure fits inside its panel at 390');
     equal(await mobile.page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'horizontal overflow at 390');
     await mobile.context.close();
   });
@@ -407,10 +393,10 @@ async function main() {
     equal(await reviews.locator('[role="img"][aria-label="5 out of 5 stars"]').count(), 2, 'each review carries its star rating');
     equal(await reviews.first().locator('.stars__star').count(), 5, 'five stars drawn');
     const reviewText = await proof.locator('.reviews').innerText();
-    assert(reviewText.includes('David Vargas') && reviewText.includes('Achilles'), 'the two clients without a video');
+    assert(reviewText.includes('David Vargas') && reviewText.includes('Achilles'), 'the two clients who are not among the case studies');
     assert(!/["“”]/.test(reviewText), 'review summaries are not presented as quotations');
     const source = proof.locator('[data-source-note] a');
-    equal(await source.getAttribute('href'), 'https://m7group.ca/odoo-accounting-case-studies/', 'reviews link to where M7 publishes them');
+    equal(await source.getAttribute('href'), 'https://m7group.ca/odoo-accounting-case-studies/', 'case studies and reviews link to where M7 publishes them');
     await context.close();
   });
 
@@ -446,38 +432,6 @@ async function main() {
     equal((await events(page, 'video_start')).length, 1, 'video_start fires once');
     equal((await events(page, 'video_complete')).length, 1, 'video_complete fires once');
     await context.close();
-  });
-
-  await test('testimonial video reports its own events and pauses the VSL', async () => {
-    const { context, page } = await open(main.base);
-    await page.locator('[data-video="vsl"] .video__facade').click();
-    await page.waitForFunction(() => window.__m7Events.some((e) => e.event === 'video_start'), null, { timeout: 8000 });
-    const clip = page.locator('[data-kind="testimonial"]').first();
-    if ((await clip.count()) === 0) {
-      await context.close();
-      skip('No client video is switched on in src/config/campaign.ts (clientVideos).');
-    }
-    await clip.scrollIntoViewIfNeeded();
-    await clip.locator('.video__facade').click();
-    await page.waitForFunction(() => window.__m7Events.some((e) => e.event === 'video_start' && e.video_kind === 'testimonial'), null, { timeout: 8000 });
-    assert(await page.locator('[data-video="vsl"] video').evaluate((v) => v.paused), 'VSL pauses when another video starts');
-    const playing = await clip.locator('video').evaluate((v) => {
-      const t = v.querySelector('track');
-      return { controls: v.controls, muted: v.muted, seconds: Math.round(v.duration), width: v.videoWidth, track: t ? { kind: t.kind, default: t.default, src: t.getAttribute('src') } : null };
-    });
-    assert(playing.controls && !playing.muted, 'client video has controls and sound');
-    equal(`${playing.width}px, ${playing.seconds}s`, '1920px, 30s', 'the supplied video is what plays');
-    assert(playing.track?.kind === 'captions' && playing.track.default && playing.track.src.endsWith('.en.vtt'), `captions are on by default ${JSON.stringify(playing.track)}`);
-    await context.close();
-
-    // Every client video and its captions file is really there.
-    for (const file of ['client-etlas-freight', 'client-gotech', 'client-lotus-logistics', 'client-ivan-monrreal']) {
-      const video = await fetch(`${main.base}/media/${file}.mp4`, { headers: { Range: 'bytes=0-1023' } });
-      assert([200, 206].includes(video.status) && /video\/mp4/.test(video.headers.get('content-type') || ''), `${file}.mp4 is served as video (${video.status})`);
-      const captions = await (await fetch(`${main.base}/media/${file}.en.vtt`)).text();
-      assert(captions.startsWith('WEBVTT') && (captions.match(/-->/g) || []).length >= 8, `${file}.en.vtt is a captions file`);
-      assert(/\bM7\b/.test(captions) && !/Msevi|Atlas|Gotek|Odio|Mayardin/.test(captions), `${file}.en.vtt has the names spelled correctly`);
-    }
   });
 
   console.log('\nForm validation');

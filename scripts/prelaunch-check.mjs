@@ -58,17 +58,13 @@ const statuses = (text) => [...text.matchAll(/status:\s*'(\w+)'/g)].map((m) => m
 const count = (list, value) => list.filter((s) => s === value).length;
 const SIGN_OFF = "left out of a production build until M7 confirms the client name, the wording and permission to feature them, and the status is set to 'approved'";
 
-const videoBlock = block('clientVideos');
-const clips = statuses(videoBlock);
-const aiClips = (videoBlock.match(/aiModel:\s*true/g) || []).length;
-check(count(clips, 'placeholder') === 0, warnings, `${count(clips, 'placeholder')} of ${clips.length} client videos are placeholders. They are removed from a production build until the finished video and thumbnail are added.`);
-check(count(clips, 'unconfirmed') === 0, warnings, `${count(clips, 'unconfirmed')} of ${clips.length} client videos are 'unconfirmed'. They are ${SIGN_OFF}.`);
-if (count(clips, 'placeholder') + count(clips, 'unconfirmed') === 0) passed.push(`Client videos decided (${count(clips, 'approved')} approved, ${count(clips, 'off')} off)`);
-check(!videoBlock.includes('placeholder-video.mp4') || count(clips, 'approved') === 0, blockers, 'A client video is approved but still points at the placeholder file.');
+const studies = statuses(block('caseStudies'));
+check(count(studies, 'placeholder') + count(studies, 'unconfirmed') === 0, warnings, `${count(studies, 'placeholder') + count(studies, 'unconfirmed')} of ${studies.length} case studies are not approved. They are ${SIGN_OFF}.`, `Case studies decided (${count(studies, 'approved')} approved)`);
+check(!/aiModel|AI-generated/.test(read('src/config/campaign.ts')), blockers, 'src/config/campaign.ts mentions an AI-generated presenter. M7 asked on 8 December 2026 for real people only.');
 
 const reviews = statuses(block('testimonials'));
 check(count(reviews, 'unconfirmed') === 0, warnings, `${count(reviews, 'unconfirmed')} of ${reviews.length} client reviews are 'unconfirmed'. They are ${SIGN_OFF}.`, `Client reviews decided (${count(reviews, 'approved')} approved)`);
-if (count(clips, 'approved') + count(reviews, 'approved') === 0) warnings.push('No client video or review is approved, so a production build leaves out the whole "Real businesses. Real results." section.');
+if (count(studies, 'approved') + count(reviews, 'approved') === 0) warnings.push('No case study or review is approved, so a production build leaves out the whole "Real businesses. Real results." section.');
 
 // --- Site -----------------------------------------------------------------------
 check(settings.PUBLIC_SITE_ENV === 'production', blockers, 'PUBLIC_SITE_ENV is not "production". Placeholder markers are still shown.', 'Production mode');
@@ -106,15 +102,10 @@ confirm.push(
   'Supporting copy written for this build (benefit descriptions, closing paragraph, thank-you page steps) is approved by M7.',
   'Response time: the thank-you page promises contact but no timeframe. Add one only if M7 commits to it.',
   'Section 5 shows a drawn report (cover and summary page). M7 is happy for the health check to be pictured as ending with something written. If it does not, set benefits.sampleReport.status to \'off\'.',
-  'Every client video and client review has the client\'s permission on file, and names and figures match what M7 publishes.',
-  `${aiClips} client video(s) use an AI-generated model in place of the client. Each of those clients has agreed to their name and story being presented that way, and the script says nothing the client or M7 has not published.`,
-  'The line "All videos are based on real case studies and presented by AI-generated models." is still on the page, in the small print at the bottom of the client section, and the disclosure also meets the ad platforms\' rules for AI-generated people.',
-  'The one-line result under each client video is approved by M7 and that client.',
-  'The captions on the four client videos were transcribed by machine. Someone has watched each video with captions on and corrected anything wrong (public/media/client-*.en.vtt).',
-  'In two client videos the AI presenter says "I\'m" followed by the client\'s name, and the Etlas Freight logo appears in one. M7 and those clients are happy with that.',
-  'The results note in that small print ("not from the free health check… not guaranteed") is worded the way M7 wants it.',
+  'The results note in the small print at the bottom of the client section ("not from the free health check… not guaranteed") is worded the way M7 wants it.',
   `Consent mode is "${settings.PUBLIC_CONSENT_MODE === 'opt-out' ? 'opt-out' : 'opt-in'}". Confirm this is right for M7's privacy obligations.`,
   'Privacy policy at m7group.ca/privacy-policy/ covers this form, the Meta Pixel and analytics cookies.',
+  'Every case study and client review has the client\'s permission on file, and names, results and figures match what M7 publishes.',
   'A real test lead has been submitted on the live URL and has arrived at sales@m7tax.com.',
   'If Formspree is the delivery route: the form emails sales@m7tax.com (confirmed in the Formspree dashboard, not only a personal inbox), CAPTCHA is off for the form, it is restricted to the live domain, its emails are not landing in spam, and the plan\'s monthly submission limit (50 on the free plan) is enough for the campaign.',
   'If Web3Forms is the delivery route instead: the access key was issued to sales@m7tax.com, its emails are not landing in spam, and 250 submissions a month is enough.',

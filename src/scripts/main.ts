@@ -3,7 +3,6 @@ import { initConsent } from './consent';
 import { initTracking, track } from './tracking';
 import { captureAttribution } from './attribution';
 import { initVideos } from './video';
-import { initReels } from './reel';
 import { initForm } from './form';
 import { initFloatingCta } from './sticky';
 import { initThankYou } from './thank-you';
@@ -16,7 +15,6 @@ captureAttribution();
 
 if (page === 'landing') {
   initVideos();
-  initReels();
   initForm();
   initFloatingCta();
 } else {

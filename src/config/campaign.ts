@@ -16,10 +16,6 @@
 import type { ImageMetadata } from 'astro';
 
 import vslPoster from '../assets/media/vsl-poster.jpg';
-import etlasPoster from '../assets/media/client-etlas-freight.jpg';
-import gotechPoster from '../assets/media/client-gotech.jpg';
-import lotusPoster from '../assets/media/client-lotus-logistics.jpg';
-import monrrealPoster from '../assets/media/client-ivan-monrreal.jpg';
 
 export type ContentStatus = 'placeholder' | 'unconfirmed' | 'approved' | 'off';
 
@@ -33,25 +29,18 @@ export interface VideoSource {
   openCaptions?: boolean;
 }
 
-export interface ClientVideo {
+export interface CaseStudy {
   status: ContentStatus;
-  id: string;
-  /** The real client the video is based on, as M7 publishes the name. */
+  /** The client, as M7 publishes the name. */
   name: string;
   /** Their business, or the kind of business where M7 does not name it. */
   detail: string;
-  /** The result in a few words, taken from what M7 or the client has published. Never estimate one. */
+  /** A figure M7 has published, e.g. "$697,569". Leave out when there is none: never estimate one. */
+  figure?: string;
+  /** With a figure: what it measures. Without one: the result in a few words. */
   result: string;
-  /**
-   * True when the person on screen is an AI-generated model and not the client.
-   * The page then says so in the small print at the bottom of the section.
-   */
-  aiModel: boolean;
-  /** Running time shown beside the play button, e.g. '0:48'. */
-  durationLabel?: string;
-  /** Thumbnail. Leave null for the plain navy slate. */
-  poster: ImageMetadata | null;
-  video: VideoSource;
+  /** What M7 did, summarized from M7's own case study or the client's published review. Not a quotation. */
+  body: string;
 }
 
 export const brand = {
@@ -153,106 +142,69 @@ export const benefits = {
 };
 
 /**
- * CLIENT VIDEOS: the carousel under "Real businesses. Real results."
+ * CASE STUDIES: the written results under "Real businesses. Real results."
  *
- * Four horizontal (16:9) videos, each based on a real client review or case
- * study that M7 publishes on m7group.ca. The person on screen is an
- * AI-generated model, not the client, so every one carries `aiModel: true`
- * and the page prints `aiNote`, which covers all of them, in the small print
- * at the bottom of the section.
+ * M7 asked on 8 December 2026 for real people only, so these replaced the four
+ * AI-presented client videos. Etlas Freight leads because it is the one case
+ * M7 publishes a figure for; the page sets it larger. The other three are
+ * summarized from the clients' reviews on m7group.ca, so they carry no
+ * quotation marks and no figures.
  *
- * The videos were supplied by Pixel8 on 7 December 2026 and re-encoded for the
- * web (1080p). Each thumbnail is a frame from the first half-second of its
- * video. The caption files were transcribed by machine with the names
- * corrected by hand: have someone watch each video with captions on before
- * launch.
+ * Videos of Anastasiia Karasevych and of Bruno da Silva talking about M7 (from
+ * a podcast and an interview, not AI) may come later; they are planned for a
+ * separate page.
  *
- * To replace one: put the MP4 in public/media/ and a 16:9 thumbnail in
- * src/assets/media/, import the thumbnail at the top of this file, then set
- * `video.src`, `video.captions`, `poster` and `durationLabel`.
- *
- * All four are 'approved': Pixel8 confirmed on 7 December 2026 that M7 and each
- * client have signed off the name, business, result and being featured this way.
- * Add a new one as 'unconfirmed' (shown on staging, left out of a production
- * build) and switch it to 'approved' once the same has been confirmed for it.
+ * Pixel8 confirmed on 7 December 2026 that M7 and each client have signed off
+ * the names and result lines. The `body` summaries were rewritten for the
+ * written version on 11 December from the same published sources.
  */
-const clip = (file: string): VideoSource => ({
-  provider: 'file',
-  src: `/media/${file}.mp4`,
-  captions: [{ src: `/media/${file}.en.vtt`, srclang: 'en', label: 'English' }],
-});
-
-export const clientVideos = {
+export const caseStudies = {
   heading: ['Real businesses.', 'Real results.'],
   intro: 'See how M7 helps businesses uncover financial opportunities, improve their books and take control of their operations.',
   /** Small print at the bottom of the section. Keeps the results from reading as typical, guaranteed or part of the free offer. */
   note: 'These results come from full M7 engagements, not from the free health check. Every business is different, and results are not guaranteed.',
-  /** Small print at the bottom of the section, shown while every video uses an AI-generated model. */
-  aiNote: 'All videos are based on real case studies and presented by AI-generated models.',
-  /**
-   * Not shown today. If a video with the client in person is ever added
-   * (`aiModel: false`), "All videos" stops being true, so the page drops
-   * `aiNote` and puts this under each video that still uses a model.
-   */
-  aiLabel: 'Presented by an AI-generated model',
-  /** Shown on staging only, over a slot marked 'placeholder' (a video not yet supplied). */
-  placeholderNote: 'Placeholder. AI video pending.',
   items: [
     {
       status: 'approved',
-      id: 'client-video-etlas',
       name: 'Buerhan Maierdan',
       detail: 'Etlas Freight',
-      // The one figure M7 publishes: m7group.ca/odoo-accounting-case-studies/ (the video says "almost $700,000").
-      result: '$697,569 recovered in sales tax',
-      aiModel: true,
-      durationLabel: '0:30',
-      poster: etlasPoster,
-      video: clip('client-etlas-freight'),
+      // The one figure M7 publishes: m7group.ca/odoo-accounting-case-studies/
+      figure: '$697,569',
+      result: 'recovered in sales tax',
+      // From M7's published case study, as given in Pixel8's content handoff.
+      body: 'M7 identified overlooked tax credits, helped recover the funds through CRA audit assistance and migrated the cross-border freight business from Sage 50 to Odoo.',
     },
     {
       status: 'approved',
-      id: 'client-video-gotech',
       name: 'Bruno da Silva',
-      // M7's site sets this in capitals ("GOTECH"). Confirm how the business writes its name.
+      // M7's site sets this in capitals ("GOTECH").
       detail: 'GoTech',
-      // From his published review, and said in the video: set up correctly from the start; the company has reached seven figures.
       result: 'Set up right from the start, now a seven-figure company',
-      aiModel: true,
-      durationLabel: '0:30',
-      poster: gotechPoster,
-      video: clip('client-gotech'),
+      // His review: set up correctly from the start, saving time and money; strategies for long-term growth.
+      body: 'M7 put everything in place early, saving the business time and money, and keeps bringing strategies for long-term growth.',
     },
     {
       status: 'approved',
-      id: 'client-video-lotus',
       name: 'Anastasiia Karasevych',
       detail: 'Lotus Logistics Inc.',
-      // From the published review, and said in the video: guided through several audits; tax rebates maximized.
       result: 'Through several audits, with tax rebates maximized',
-      aiModel: true,
-      durationLabel: '0:30',
-      poster: lotusPoster,
-      video: clip('client-lotus-logistics'),
+      // Her review: with Marcos since he founded M7; "very thorough and an absolute joy to work with".
+      body: 'A client since M7 was founded, she describes the team as thorough and a pleasure to work with.',
     },
     {
       status: 'approved',
-      id: 'client-video-monrreal',
       name: 'Ivan Monrreal',
       detail: 'Restaurant operations',
-      // From his published review, and said in the video: moved to Odoo; "much better visibility into the numbers".
       result: 'Clearer numbers after moving to Odoo',
-      aiModel: true,
-      durationLabel: '0:30',
-      poster: monrrealPoster,
-      video: clip('client-ivan-monrreal'),
+      // His review: Odoo customized around the business, workflows improved, accounting organized across businesses and joint ventures.
+      body: 'M7 set up Odoo around how his restaurant businesses and joint ventures operate, improved their workflows and organized the accounting.',
     },
-  ] as ClientVideo[],
+  ] as CaseStudy[],
 };
 
 /**
  * WRITTEN REVIEWS: the list under "Hear it from M7 clients". These are the
- * clients on M7's case studies page who do not have a video above.
+ * clients on M7's case studies page who are not among the case studies above.
  *
  * Each `summary` is a summary of what the client said, not their exact words,
  * so the page sets it without quotation marks. Use an exact excerpt only once
@@ -289,9 +241,9 @@ export const testimonials = {
       summary: 'Praised M7’s bookkeeping cleanup, inventory improvements and combined ERP and accounting expertise.',
     },
   ],
-  /** Tells readers the reviews are summaries and where the originals are. */
+  /** Tells readers the case studies and reviews are summaries, and where the originals are. */
   reviewsSource: {
-    text: 'Summarized from client reviews published on',
+    text: 'Case studies and reviews are summarized from those published on',
     label: 'm7group.ca',
     href: 'https://m7group.ca/odoo-accounting-case-studies/',
   },
