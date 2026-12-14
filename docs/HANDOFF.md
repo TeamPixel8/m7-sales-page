@@ -1,6 +1,6 @@
 # Handoff — M7 year-end health check landing page
 
-Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2026: staging link, real video, client reviews, lead inbox. Updated 11 December 2026: AI-presented client videos removed at M7's request; written case studies in their place.
+Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2026: staging link, real video, client reviews, lead inbox. Updated 11 December 2026: AI-presented client videos removed at M7's request; written case studies in their place. Updated 14 December 2026: M7's Meta Pixel and Tag Manager IDs added; the live address is moving to lp.m7group.ca.
 
 ## Where things stand
 
@@ -9,7 +9,7 @@ Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2
 | Landing page and thank-you page | Built, reviewed at 375, 390, 430, 768, 1024, 1440 and 1920px |
 | Lead form and endpoint | Built and tested end to end against local mock services |
 | Click-to-call | Working on every phone link, `tel:+19057645664` |
-| Tracking | Built and tested with dummy IDs. **No real IDs configured, nothing verified in Meta or GA4** |
+| Tracking | M7's Meta Pixel (`1160024011780355`) and Tag Manager container (`GTM-WZWCQQ7T`) are set in `src/config/site.ts` (14 December). Both load only after the visitor accepts cookies. Tested with stubbed scripts only. **Nothing seen yet in Meta Events Manager or Tag Manager Preview, and the Conversions API token is not set** |
 | Lead delivery | Built to send every inquiry through Formspree, which emails the form straight to the inbox set on it (**sales@m7tax.com**). **Not sending yet:** it needs a Formspree form and that form's id (see "Settings still needed"). Until then the form tells visitors to call |
 | Staging deployment | **Live at https://m7-sales-page.vercel.app/** on Pixel8's Vercel account. Every push to the branch redeploys it. No settings are configured there yet, so the form points visitors to the phone number |
 | Figma file | Built: desktop 1440 and mobile 390. **Sections 05, 06 and 07 are behind the build**: they still show the old report graphic, the earlier case-study cards and four reviews. See "Figma file" |
@@ -95,8 +95,17 @@ Pixel8's design director went through the open items one at a time and confirmed
 | Report illustration | Keep. The health check does end with something written for the client |
 | Cookie notice | Stays opt-in: nothing loads until the visitor accepts |
 | Privacy policy at m7group.ca/privacy-policy/ | Covers this form and the ad tracking |
-| Live address | The page launches on https://m7-sales-page.vercel.app/, not on a custom domain |
-| Meta Pixel ID; GA4 or Tag Manager ID | **Not available yet.** No tracking runs until they are supplied |
+| Live address | The page launches on https://m7-sales-page.vercel.app/, not on a custom domain. **Changed 11 December: see below** |
+| Meta Pixel ID; GA4 or Tag Manager ID | Not available yet. **Supplied 11 December: see below** |
+
+## Confirmed with Pixel8 on 11 December 2026
+
+| Item | Answer |
+| --- | --- |
+| Meta Pixel ID | `1160024011780355`. The page fires it directly, so no Meta Pixel tag goes inside Tag Manager |
+| Tag Manager | `GTM-WZWCQQ7T`, the container already on m7group.ca. GA4 (`G-R912HW0S3E`) and Google Ads (`AW-16669499348`) are configured inside it, so `PUBLIC_GA4_ID` stays empty |
+| Conversions API token | Pixel8 generates it in Meta Events Manager and adds it in Vercel as `META_CAPI_TOKEN`. It is never sent in chat or committed |
+| Live address | **https://lp.m7group.ca**, a subdomain pointed at Vercel. M7's web manager adds the DNS record; no WordPress access is needed and the main site is untouched |
 
 ## Settings still needed
 
@@ -109,13 +118,38 @@ None of these were available during the build, so none are configured. All go in
 | `RESEND_API_KEY`, `LEAD_NOTIFY_FROM` | Optional alternative (a Resend account and a verified sending domain, which needs DNS records added by whoever manages that domain) | Lead emails sent by the site's own server. When set, Formspree or Web3Forms is only used if this fails |
 | `LEAD_NOTIFY_TO` | Optional, Resend only | Resend sends to **sales@m7tax.com** without it. Set it only to send elsewhere or to add a copy (comma-separated) |
 | `LEAD_WEBHOOK_URL`, `LEAD_WEBHOOK_SECRET` | Optional, if leads should also go to a CRM or sheet | Second delivery channel |
-| `PUBLIC_META_PIXEL_ID`, `META_CAPI_TOKEN` | M7's Meta Business account | Pixel and Conversions API |
-| `PUBLIC_GTM_ID` or `PUBLIC_GA4_ID` | M7's Google account | Analytics |
+| `META_CAPI_TOKEN` | Generated in M7's Meta Events Manager, added in Vercel by Pixel8 | Conversions API copy of each lead. The pixel ID is already in `src/config/site.ts`; `PUBLIC_META_PIXEL_ID` only overrides it |
+| `META_TEST_EVENT_CODE` | Meta Events Manager, Test Events tab | While testing only, so server events show in Test Events. Remove before the ads start |
+| `PUBLIC_GTM_ID`, `PUBLIC_GA4_ID` | Not needed | The container ID is in `src/config/site.ts`. Set either to `off` to turn that tag off |
 | `PUBLIC_CONSENT_MODE` | M7 decision | `opt-in` (default) or `opt-out` |
 | `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional, free Cloudflare account | Extra bot protection |
-| `PUBLIC_SITE_ENV=production`, `PUBLIC_SITE_URL` | Set at launch | Removes placeholder content, sets canonical URL |
+| `PUBLIC_SITE_ENV=production` | Switched in code at launch | Removes the staging note |
+| `PUBLIC_SITE_URL` | Not needed on Vercel | The canonical link follows the project's production domain, so it becomes https://lp.m7group.ca on the first build after that domain is added |
 
 Formspree is the default route because Pixel8 already uses it and it needs no sending domain: one form, pointed at the inbox it delivers to, with a copy of every submission kept in its dashboard. It is built to be posted to from a web page, so the server checks each lead and the visitor's browser sends it (see "How a lead is handled" in the README). Web3Forms works the same way. Resend and the webhook remain available for a route that runs entirely on the server.
+
+## Live address: lp.m7group.ca
+
+m7group.ca's DNS is on Cloudflare (checked 14 December). `lp.m7group.ca` does not exist yet.
+
+1. In the Vercel project: Settings, Domains, add `lp.m7group.ca`. Vercel shows a CNAME record (name `lp`, and a value to copy exactly) and sometimes a TXT record for verification.
+2. M7's web manager adds those records in Cloudflare. The CNAME must be **DNS only (grey cloud)**, not proxied, or Vercel cannot issue the certificate.
+3. When Vercel shows the domain as valid, redeploy (or push any change) so the canonical link picks up the new address.
+4. Change the ad destination URLs to https://lp.m7group.ca/ with UTM parameters.
+
+## Tag Manager notes
+
+The page loads M7's main container, `GTM-WZWCQQ7T`, after the visitor accepts cookies. Using the same container as m7group.ca does not double count: each page loads it once, and the landing page shows in GA4 under its own hostname. Because `lp.m7group.ca` shares the m7group.ca domain, a visitor moving between the two counts as one user with no cross-domain setup.
+
+What the container needs:
+
+- **Block main-site-only tags on this page.** Every tag in the container runs here too. Anything meant only for m7group.ca (chat widget, pop-ups, call tracking, a Meta Pixel tag, other scripts) needs an exception trigger on Page Hostname equals `lp.m7group.ca` (and `m7-sales-page.vercel.app` until the domain moves).
+- **A lead conversion.** Add a Custom Event trigger on `generate_lead`, then a GA4 event tag (event name `generate_lead`) and mark it as a key event in GA4. If Google Ads sends traffic here, add a Google Ads conversion tag on the same trigger. Don't use GA4's automatic `form_submit` as the conversion: it fires on any submit attempt, including failed ones.
+- **No Meta Pixel tag.** The page fires the pixel itself, with a matching server event, so Meta counts each lead once.
+
+Events the page sends to the dataLayer: `generate_lead` (only after the lead is received, once per lead, never on reload), `phone_click`, `cta_click`, `form_start`, `form_error`, `video_start`, `video_progress`, `video_complete`. None carry personal information. GA4 already collects `form_start` on its own, so don't forward the page's copy.
+
+To test in Tag Manager Preview, accept the cookie notice first: nothing loads until then. Test visits show in M7's GA4 under the hostname they were made on.
 
 ## What has been tested, and how
 
@@ -187,13 +221,15 @@ Run `npm run check:launch` first; it reports the configuration items automatical
 - [x] Client reviews and star ratings confirmed and set to `'approved'` (7 December)
 - [x] All draft copy signed off; offer scope and "No cost. No obligation." confirmed (7 December)
 - [x] Phone number confirmed and staffed during ad hours (7 December)
-- [ ] `PUBLIC_SITE_ENV=production` and `PUBLIC_SITE_URL=https://m7-sales-page.vercel.app` set; site rebuilt
+- [ ] Switched to production in code; site rebuilt
+- [ ] `lp.m7group.ca` added in Vercel, CNAME set in Cloudflare as DNS only, page loads on https://lp.m7group.ca with a valid certificate, canonical link shows it
 - [ ] Formspree form created and its id set; the form emails sales@m7tax.com, CAPTCHA off, restricted to the live domain, plan limit enough for the campaign; a test lead received at sales@m7tax.com, not in spam, and Reply goes to the lead
-- [ ] Meta Pixel ID and Conversions API token set; test `Lead` seen in Events Manager from browser and server, de-duplicated
+- [x] Meta Pixel ID and Tag Manager ID set (14 December)
+- [ ] Conversions API token set in Vercel; test `Lead` seen in Events Manager from browser and server, de-duplicated
 - [ ] `META_TEST_EVENT_CODE` removed
-- [ ] GTM or GA4 configured; events visible; `generate_lead` marked as a key event
+- [ ] GTM container: main-site-only tags blocked on this hostname; `generate_lead` trigger with a GA4 event tag (and Google Ads conversion if used); `generate_lead` marked as a key event; checked in Tag Manager Preview
 - [x] Consent mode confirmed as opt-in; privacy policy covers the form and tracking (7 December)
 - [ ] Page checked on a real iPhone and a real Android phone: video, captions, form, action bar, call links
 - [ ] PageSpeed Insights run on the live URL
 - [ ] Ad destination URLs carry UTM parameters; a test click shows them on the resulting lead
-- [x] Live address decided: the Vercel link, which already has HTTPS. No custom domain (7 December)
+- [x] Live address decided: https://lp.m7group.ca (11 December; replaces the 7 December decision to use the Vercel link)

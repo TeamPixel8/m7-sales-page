@@ -13,8 +13,16 @@ async function loadAdapter() {
   return (await import('@astrojs/node')).default({ mode: 'standalone' });
 }
 
+/**
+ * The address used in the canonical link. PUBLIC_SITE_URL wins when set. On
+ * Vercel it otherwise follows the project's production domain, which becomes
+ * lp.m7group.ca on the first build after that domain is added.
+ */
+const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const site = process.env.PUBLIC_SITE_URL || (vercelDomain ? `https://${vercelDomain}` : 'http://localhost:4321');
+
 export default defineConfig({
-  site: process.env.PUBLIC_SITE_URL || 'http://localhost:4321',
+  site,
   output: 'static',
   adapter: await loadAdapter(),
   trailingSlash: 'ignore',

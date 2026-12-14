@@ -220,7 +220,8 @@ async function main() {
         PUBLIC_SITE_ENV: 'staging',
         PUBLIC_META_PIXEL_ID: PIXEL_ID,
         PUBLIC_GA4_ID: GA4_ID,
-        PUBLIC_GTM_ID: '',
+        // The real GTM container is the default; this build tests the GA4-only path.
+        PUBLIC_GTM_ID: 'off',
         PUBLIC_CONSENT_MODE: 'opt-in',
         PUBLIC_TURNSTILE_SITE_KEY: '',
       },

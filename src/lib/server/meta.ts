@@ -3,11 +3,12 @@
  * Both carry the same event id, so Meta counts the conversion once.
  * Sent only when the visitor consented and the credentials are configured.
  *
- * Needs PUBLIC_META_PIXEL_ID and META_CAPI_TOKEN.
+ * Needs the pixel ID (src/config/site.ts, or PUBLIC_META_PIXEL_ID) and META_CAPI_TOKEN.
  * META_TEST_EVENT_CODE routes events to the Test Events tab while testing.
  */
 import { env } from './env';
 import { sha256 } from './guard';
+import { TRACKING_DEFAULTS, trackingId } from '../../config/site';
 import type { Lead } from './lead';
 
 export type CapiStatus = 'sent' | 'failed' | 'not_configured' | 'no_consent';
@@ -24,7 +25,7 @@ const clip = (value: unknown, max: number) => (typeof value === 'string' && valu
 export async function sendMetaLead(lead: Lead, ctx: Context): Promise<CapiStatus> {
   if (!lead.consent.marketing) return 'no_consent';
 
-  const pixelId = env('PUBLIC_META_PIXEL_ID');
+  const pixelId = trackingId(env('PUBLIC_META_PIXEL_ID'), TRACKING_DEFAULTS.metaPixelId);
   const token = env('META_CAPI_TOKEN');
   if (!pixelId || !token) return 'not_configured';
 

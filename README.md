@@ -148,7 +148,7 @@ HOST=0.0.0.0 PORT=8080 npm start
 
 Put it behind HTTPS. On a Node host behind a proxy the lead endpoint compares the browser's `Origin` with the `Host` it addressed, so no extra setting is normally needed.
 
-For a staging deployment leave `PUBLIC_SITE_ENV` unset (or `staging`). For launch set `PUBLIC_SITE_ENV=production` and `PUBLIC_SITE_URL`, then run `npm run check:launch`.
+For a staging deployment leave `PUBLIC_SITE_ENV` unset (or `staging`). For launch set `PUBLIC_SITE_ENV=production`, then run `npm run check:launch`. On Vercel the canonical address follows the project's production domain; elsewhere set `PUBLIC_SITE_URL`. M7's Meta Pixel and Tag Manager IDs are defaults in `src/config/site.ts`.
 
 Both pages send `noindex, nofollow` unless `PUBLIC_ALLOW_INDEXING=true` in production.
 
