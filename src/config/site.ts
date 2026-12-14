@@ -4,9 +4,13 @@
  */
 const env = import.meta.env;
 
-/** 'staging' shows placeholder markers and unconfirmed content. 'production' strips both. */
+/**
+ * 'production' (the default since 14 December 2026, when the page went live)
+ * strips placeholder markers and unconfirmed content. Set PUBLIC_SITE_ENV to
+ * 'staging' to show both again, for example on a preview build.
+ */
 export const siteEnv: 'staging' | 'production' =
-  env.PUBLIC_SITE_ENV === 'production' ? 'production' : 'staging';
+  env.PUBLIC_SITE_ENV === 'staging' ? 'staging' : 'production';
 export const isStaging = siteEnv === 'staging';
 
 /** Paid landing pages are kept out of search by default. */

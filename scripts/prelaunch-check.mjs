@@ -67,7 +67,9 @@ check(count(reviews, 'unconfirmed') === 0, warnings, `${count(reviews, 'unconfir
 if (count(studies, 'approved') + count(reviews, 'approved') === 0) warnings.push('No case study or review is approved, so a production build leaves out the whole "Real businesses. Real results." section.');
 
 // --- Site -----------------------------------------------------------------------
-check(settings.PUBLIC_SITE_ENV === 'production', blockers, 'PUBLIC_SITE_ENV is not "production". Placeholder markers are still shown.', 'Production mode');
+const productionByDefault = /PUBLIC_SITE_ENV === 'staging' \? 'staging' : 'production'/.test(read('src/config/site.ts'));
+const isProduction = settings.PUBLIC_SITE_ENV ? settings.PUBLIC_SITE_ENV !== 'staging' : productionByDefault;
+check(isProduction, blockers, 'The site is in staging mode. Placeholder markers are still shown.', 'Production mode');
 check(/^https:\/\//.test(settings.PUBLIC_SITE_URL || '') || has('VERCEL_PROJECT_PRODUCTION_URL'), warnings, "PUBLIC_SITE_URL is not set. On Vercel the address follows the project's production domain: check that the live page's canonical link shows https://lp.m7group.ca once that domain is added.", 'Site URL set');
 
 // --- Lead delivery ----------------------------------------------------------------

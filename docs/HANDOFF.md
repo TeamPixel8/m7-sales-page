@@ -1,6 +1,6 @@
 # Handoff — M7 year-end health check landing page
 
-Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2026: staging link, real video, client reviews, lead inbox. Updated 11 December 2026: AI-presented client videos removed at M7's request; written case studies in their place. Updated 14 December 2026: M7's Meta Pixel and Tag Manager IDs added; the live address is moving to lp.m7group.ca.
+Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2026: staging link, real video, client reviews, lead inbox. Updated 11 December 2026: AI-presented client videos removed at M7's request; written case studies in their place. Updated 14 December 2026: M7's Meta Pixel and Tag Manager IDs added; switched to production for the public; the live address is moving to lp.m7group.ca.
 
 ## Where things stand
 
@@ -11,7 +11,7 @@ Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2
 | Click-to-call | Working on every phone link, `tel:+19057645664` |
 | Tracking | M7's Meta Pixel (`1160024011780355`) and Tag Manager container (`GTM-WZWCQQ7T`) are set in `src/config/site.ts` (14 December). Both load only after the visitor accepts cookies. Tested with stubbed scripts only. **Nothing seen yet in Meta Events Manager or Tag Manager Preview, and the Conversions API token is not set** |
 | Lead delivery | Built to send every inquiry through Formspree, which emails the form straight to the inbox set on it (**sales@m7tax.com**). **Not sending yet:** it needs a Formspree form and that form's id (see "Settings still needed"). Until then the form tells visitors to call |
-| Staging deployment | **Live at https://m7-sales-page.vercel.app/** on Pixel8's Vercel account. Every push to the branch redeploys it. No settings are configured there yet, so the form points visitors to the phone number |
+| Live deployment | **Public at https://m7-sales-page.vercel.app/** on Pixel8's Vercel account, in production mode since 14 December: no staging note or placeholder markers. Every push to the branch redeploys it. No inbox is connected yet, so the form points visitors to the phone number |
 | Figma file | Built: desktop 1440 and mobile 390. **Sections 05, 06 and 07 are behind the build**: they still show the old report graphic, the earlier case-study cards and four reviews. See "Figma file" |
 | Case studies | **Written, real people only.** On 8 December M7 said no to AI-presented client videos, so the four videos were removed on 11 December and replaced by written case studies: Etlas Freight (with the $697,569 figure), GoTech, Lotus Logistics Inc. and Ivan Monrreal. Names and result lines were approved on 7 December; the short summaries under them were rewritten on 11 December from the same published reviews |
 | Client reviews | Two written reviews (David Vargas, Achilles) with star ratings. **Approved for the live site** (confirmed by Pixel8 on 7 December) |
@@ -19,15 +19,15 @@ Prepared 4 December 2026 for review by Pixel8 and M7 Group. Updated 7 December 2
 
 Screenshots of the current build are in [`docs/screenshots/`](screenshots/).
 
-## Staging
+## Live link
 
-https://m7-sales-page.vercel.app/
+https://m7-sales-page.vercel.app/ (moving to https://lp.m7group.ca/)
 
 The Vercel project is connected to `TeamPixel8/m7-sales-page`, branch `claude/intelligent-franklin-29tbxe`. Pushing to the branch redeploys the link within a minute or two. The page is `noindex`.
 
-No environment variables are set on it yet. The page is fully browsable, but the form tells visitors it is not accepting requests yet and points them to the phone number. It never shows a false success. To make the form deliver, add the variables in "Settings still needed" under the Vercel project's Settings, Environment Variables, then redeploy.
+No environment variables are set on it yet. The page is fully browsable, but until a Formspree form is connected the form tells visitors it can't take requests online and points them to the phone number. It never shows a false success. **Don't start the ads until a test lead has reached sales@m7tax.com.** To make the form deliver, add the variables in "Settings still needed" under the Vercel project's Settings, Environment Variables, then redeploy.
 
-Staging shows everything, including content M7 has not signed off. A production build (`PUBLIC_SITE_ENV=production`) leaves out anything still marked `'placeholder'` or `'unconfirmed'`.
+The site builds in production mode by default (since 14 December), which leaves out anything marked `'placeholder'` or `'unconfirmed'`. Everything is currently `'approved'`. A staging build (`PUBLIC_SITE_ENV=staging`) shows unapproved content with markers and a staging note in the footer.
 
 ## What was built
 
@@ -123,7 +123,7 @@ None of these were available during the build, so none are configured. All go in
 | `PUBLIC_GTM_ID`, `PUBLIC_GA4_ID` | Not needed | The container ID is in `src/config/site.ts`. Set either to `off` to turn that tag off |
 | `PUBLIC_CONSENT_MODE` | M7 decision | `opt-in` (default) or `opt-out` |
 | `PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Optional, free Cloudflare account | Extra bot protection |
-| `PUBLIC_SITE_ENV=production` | Switched in code at launch | Removes the staging note |
+| `PUBLIC_SITE_ENV` | Not needed | Production is the default since 14 December. Set `staging` only for a preview build |
 | `PUBLIC_SITE_URL` | Not needed on Vercel | The canonical link follows the project's production domain, so it becomes https://lp.m7group.ca on the first build after that domain is added |
 
 Formspree is the default route because Pixel8 already uses it and it needs no sending domain: one form, pointed at the inbox it delivers to, with a copy of every submission kept in its dashboard. It is built to be posted to from a web page, so the server checks each lead and the visitor's browser sends it (see "How a lead is handled" in the README). Web3Forms works the same way. Resend and the webhook remain available for a route that runs entirely on the server.
@@ -221,7 +221,7 @@ Run `npm run check:launch` first; it reports the configuration items automatical
 - [x] Client reviews and star ratings confirmed and set to `'approved'` (7 December)
 - [x] All draft copy signed off; offer scope and "No cost. No obligation." confirmed (7 December)
 - [x] Phone number confirmed and staffed during ad hours (7 December)
-- [ ] Switched to production in code; site rebuilt
+- [x] Switched to production in code; staging note and placeholder markers gone (14 December)
 - [ ] `lp.m7group.ca` added in Vercel, CNAME set in Cloudflare as DNS only, page loads on https://lp.m7group.ca with a valid certificate, canonical link shows it
 - [ ] Formspree form created and its id set; the form emails sales@m7tax.com, CAPTCHA off, restricted to the live domain, plan limit enough for the campaign; a test lead received at sales@m7tax.com, not in spam, and Reply goes to the lead
 - [x] Meta Pixel ID and Tag Manager ID set (14 December)

@@ -265,15 +265,16 @@ export const closing = {
     consentNote:
       'By sending this form you agree that M7 Group may contact you about your health check. We handle your details as set out in our',
     errorGeneric: 'Your request was not sent. Check your connection and try again, or call us at',
+    // Shown only if no inbox is connected. It never claims the request was sent.
     errorNotConfigured:
-      'This form is not accepting requests yet. Call us and we will book your health check by phone:',
+      'We can’t take requests online right now. Call us and we’ll book your health check by phone:',
   },
 };
 
 export const thankYou = {
   title: 'Request received | M7 Group',
   headline: [{ text: 'Your request is in.' }, { text: 'We’ll be in touch.', emphasis: true }],
-  // Draft copy. Confirm the response time M7 can commit to before launch.
+  // Approved 7 December 2026. No response time is promised; add one only if M7 commits to it.
   body: 'Thanks for asking for a year‑end financial health check. A member of the M7 team will contact you to book a time.',
   steps: [
     { title: 'We review your request', body: 'Your details go straight to the M7 team.' },
